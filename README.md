@@ -39,6 +39,12 @@ npm run build       # bản production vào dist/
 
 GitHub Actions chạy typecheck, test, build và build Docker image cho mỗi PR.
 
+## Ngôn ngữ
+
+Giao diện mặc định tiếng Việt, người dùng chuyển VI/EN ở thanh trên cùng (lưu trong trình duyệt). Chữ trong code
+viết tiếng Anh và bọc trong `t('...')`; thêm câu mới thì thêm bản dịch vào `src/i18n.vi.ts`. `npm test` báo lỗi
+nếu câu nào chưa có bản dịch hoặc bản dịch làm mất `{tham_số}`.
+
 ## Docker (production)
 
 ```bash
@@ -55,7 +61,11 @@ thẳng lên Cloudflare Pages.
 src/
   api.ts             gọi API, gắn token, xử lý 401
   types.ts           kiểu dữ liệu trả về từ API
-  format.ts          định dạng tiền, ngày
+  i18n.tsx           ngôn ngữ (VI mặc định, EN): t(), status(), nút chuyển VI/EN
+  i18n.vi.ts         bản dịch tiếng Việt, khóa là câu tiếng Anh trong code
+  dialog.tsx         hộp thoại form và xác nhận trong trang (thay prompt()/confirm())
+  statuses.ts        danh sách trạng thái cố định cho lô hàng, container, B/L, mốc, chứng từ
+  format.ts          định dạng tiền, phần trăm, ngày theo ngôn ngữ
   list.tsx           danh sách phân trang: tìm kiếm, bộ lọc, sắp xếp, chuyển trang (giữ trên thanh địa chỉ)
   masterData.tsx     danh mục dùng chung cho form
   uploads.ts         quy định file chứng từ (loại file, dung lượng), khớp với backend

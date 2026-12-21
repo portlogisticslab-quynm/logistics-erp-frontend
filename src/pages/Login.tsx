@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom'
 import {api, setToken, storeUser} from '../api'
 import {errorMessage} from '../format'
 import type {LoginResponse} from '../types'
+import {LangSwitch, t} from '../i18n'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -25,14 +26,15 @@ export default function Login() {
   return <div className="login">
     <form onSubmit={submit}>
       <div className="logoBox">OSE</div>
-      <h2>Logistics Management ERP</h2>
-      <p>Job-centric logistics management</p>
+      <h2>{t('Logistics Management ERP')}</h2>
+      <p>{t('Job-centric logistics management')}</p>
+      <LangSwitch/>
       {error && <div className="error">{error}</div>}
-      <label>Email<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required/></label>
-      <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/></label>
-      <button>Sign in</button>
-      <Link to="/forgot-password">Forgot password?</Link>
-      {import.meta.env.DEV && <small>Development: demo account is in the backend .env (DEMO_ADMIN_EMAIL / DEMO_ADMIN_PASSWORD)</small>}
+      <label>{t('Email')}<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required/></label>
+      <label>{t('Password')}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/></label>
+      <button>{t('Sign in')}</button>
+      <Link to="/forgot-password">{t('Forgot password?')}</Link>
+      {import.meta.env.DEV && <small>{t('Development: demo account is in the backend .env (DEMO_ADMIN_EMAIL / DEMO_ADMIN_PASSWORD)')}</small>}
     </form>
   </div>
 }

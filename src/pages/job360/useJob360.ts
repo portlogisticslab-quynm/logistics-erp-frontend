@@ -1,7 +1,10 @@
 import {FormEvent, useCallback, useEffect, useState} from 'react'
 import {api, downloadViaLink, uploadApi} from '../../api'
 import {checkUpload} from '../../uploads'
-import {errorMessage} from '../../format'
+import {errorMessage, money} from '../../format'
+import {type Field, useDialog} from '../../dialog'
+import {t} from '../../i18n'
+import {SHIPMENT_STATUSES} from '../../statuses'
 import type {CostItem, Invoice, Job360Data, RevenueItem, Shipment} from '../../types'
 
 export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost' | 'invoice'
@@ -32,6 +35,7 @@ export function useJob360(id: string | undefined) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const base = `/jobs/${id}`
+  const dialog = useDialog()
 
   const load = useCallback(async () => {
     try {
@@ -72,58 +76,80 @@ export function useJob360(id: string | undefined) {
   const send = (path: string, method: string, body?: unknown) =>
     api(`${base}/${path}`, {method, body: body === undefined ? undefined : JSON.stringify(body)})
 
+  const ADDED: Record<AddKind, string> = {
+    shipment: t('Shipment saved.'), booking: t('Booking saved.'), cargo: t('Cargo saved.'),
+    container: t('Container saved.'), bill: t('B/L saved.'), milestone: t('Milestone saved.'),
+    revenue: t('Revenue saved successfully.'), cost: t('Cost saved.'), invoice: t('Invoice issued.'),
+  }
+
   async function add(kind: AddKind, e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
     const {path, body} = requestFor(kind, Object.fromEntries(new FormData(form).entries()))
-    const ok = await run(kind, () => send(path, 'POST', body), `${kind[0].toUpperCase() + kind.slice(1)} saved successfully.`)
+    const ok = await run(kind, () => send(path, 'POST', body), ADDED[kind])
     if (ok) form.reset()
   }
 
-  async function editShipment(s: Shipment) {
-    const carrier = prompt('Carrier', s.carrier || ''); if (carrier === null) return
-    const status = prompt('Status', s.status || 'BOOKED'); if (status === null) return
-    await run(`edit-shipment-${s.id}`, () => send(`shipments/${s.id}`, 'PATCH', {carrier, status}), 'Shipment updated.')
-  }
-
-  async function editRevenue(x: RevenueItem) {
-    const description = prompt('Description', x.description || ''); if (description === null) return
-    const amount = prompt('Amount', String(x.amount)); if (amount === null) return
-    await run(`edit-rev-${x.id}`, () => send(`revenue-items/${x.id}`, 'PATCH', {description, amount: Number(amount)}), 'Revenue updated.')
-  }
-
-  async function editCost(x: CostItem) {
-    const supplier = prompt('Supplier', x.supplier || ''); if (supplier === null) return
-    const amount = prompt('Amount', String(x.amount)); if (amount === null) return
-    await run(`edit-cost-${x.id}`, () => send(`cost-items/${x.id}`, 'PATCH', {supplier, amount: Number(amount)}), 'Cost updated.')
-  }
-
-  async function editSimple<T extends {id: number}>(kind: string, x: T, fields: Partial<Record<keyof T & string, string>>) {
-    const body: Record<string, string> = {}
-    for (const [key, label] of Object.entries(fields) as [keyof T & string, string][]) {
-      const value = prompt(label, String(x[key] ?? '')); if (value === null) return
-      body[key] = value
+  /** Edit a record in one dialog; only changed fields are sent. Numbers are sent as numbers, empty text as null. */
+  async function edit<T extends {id: number}>(kind: string, x: T, title: string, fields: Field[]) {
+    const values = await dialog.form(title, fields)
+    if (!values) return
+    const body: Record<string, unknown> = {}
+    for (const f of fields) {
+      const raw = values[f.name] ?? ''
+      const before = (x as Record<string, unknown>)[f.name]
+      const text = raw.trim()
+      if (f.type === 'number') {
+        const value = text === '' ? null : Number(text)
+        const old = before === null || before === undefined || before === '' ? null : Number(before)
+        if (value !== old) body[f.name] = value
+        continue
+      }
+      const value = text === '' ? null : text
+      if ((value ?? '') !== String(before ?? '')) body[f.name] = value
     }
-    await run(`edit-${kind}-${x.id}`, () => send(`${kind}/${x.id}`, 'PATCH', body), 'Record updated.')
+    if (Object.keys(body).length === 0) return
+    await run(`edit-${kind}-${x.id}`, () => send(`${kind}/${x.id}`, 'PATCH', body), t('Changes saved.'))
   }
+
+  const editShipment = (s: Shipment) => edit('shipments', s, t('Edit shipment {no}', {no: s.shipment_number}), [
+    {name: 'carrier', label: t('Carrier'), value: s.carrier, list: 'carriers'},
+    {name: 'etd', label: t('ETD'), type: 'date', value: s.etd},
+    {name: 'eta', label: t('ETA'), type: 'date', value: s.eta},
+    {name: 'status', label: t('Status'), type: 'select', options: SHIPMENT_STATUSES, statusOptions: true, value: s.status},
+  ])
+
+  const editRevenue = (x: RevenueItem) => edit('revenue-items', x, t('Edit revenue {code}', {code: x.charge_code}), [
+    {name: 'description', label: t('Description'), value: x.description},
+    {name: 'amount', label: t('Amount'), type: 'number', step: '0.01', min: 0, value: x.amount, required: true},
+  ])
+
+  const editCost = (x: CostItem) => edit('cost-items', x, t('Edit cost {code}', {code: x.charge_code}), [
+    {name: 'supplier', label: t('Supplier'), value: x.supplier, list: 'suppliers'},
+    {name: 'description', label: t('Description'), value: x.description},
+    {name: 'amount', label: t('Amount'), type: 'number', step: '0.01', min: 0, value: x.amount, required: true},
+  ])
 
   async function remove(kind: string, x: {id: number}, label: string) {
-    if (!confirm(`Delete ${label}? This is intended for incorrect/test data.`)) return
-    await run(`delete-${kind}-${x.id}`, () => send(`${kind}/${x.id}`, 'DELETE'), `${label} deleted.`)
+    const ok = await dialog.confirm(t('Delete {item}?', {item: label}), t('This is intended for incorrect or test data. The deletion is recorded in the Job history.'), {submit: t('Delete'), danger: true})
+    if (!ok) return
+    await run(`delete-${kind}-${x.id}`, () => send(`${kind}/${x.id}`, 'DELETE'), t('{item} deleted.', {item: label}))
   }
 
   async function voidItem(kind: string, x: {id: number}, label: string) {
-    if (!confirm(`Void ${label}? The record will remain in the audit trail but be excluded from totals.`)) return
-    await run(`void-${kind}-${x.id}`, () => send(`${kind}/${x.id}/void`, 'POST'), `${label} voided.`)
+    const ok = await dialog.confirm(t('Void {item}?', {item: label}), t('The record stays in the audit trail but is excluded from totals.'), {submit: t('Void'), danger: true})
+    if (!ok) return
+    await run(`void-${kind}-${x.id}`, () => send(`${kind}/${x.id}/void`, 'POST'), t('{item} voided.', {item: label}))
   }
 
   async function cleanup() {
-    if (!confirm('Find exact duplicate Revenue/Cost rows and VOID all copies except the first?')) return
+    const ok = await dialog.confirm(t('Clean exact duplicates'), t('Find exact duplicate revenue and cost rows and void all copies except the first?'), {submit: t('Clean up')})
+    if (!ok) return
     try {
       setBusy('cleanup')
       const r = await send('cleanup-duplicates', 'POST') as {revenue_voided: number; cost_voided: number}
       await load()
-      notice(`Cleanup complete: ${r.revenue_voided} duplicate revenue and ${r.cost_voided} duplicate cost rows voided.`)
+      notice(t('Cleanup complete: {revenue} duplicate revenue and {cost} duplicate cost rows voided.', {revenue: r.revenue_voided, cost: r.cost_voided}))
     } catch (e) {
       setError(errorMessage(e, 'Cleanup failed'))
     } finally {
@@ -133,8 +159,14 @@ export function useJob360(id: string | undefined) {
 
   async function pay(inv: Invoice) {
     const due = Number(inv.amount) - Number(inv.paid)
-    const amount = prompt('Payment amount', String(due)); if (!amount) return
-    await run(`payment-${inv.id}`, () => send(`invoices/${inv.id}/payments`, 'POST', {amount: Number(amount), reference: 'Manual receipt'}), 'Payment recorded.')
+    const values = await dialog.form(t('Record payment for {no}', {no: inv.invoice_number}), [
+      {name: 'amount', label: t('Amount ({currency}), outstanding {due}', {currency: inv.currency, due: money(due)}), type: 'number', step: '0.01', min: 0.01, value: due, required: true},
+      {name: 'reference', label: t('Reference (bank transfer no., receipt...)'), value: ''},
+    ], t('Record payment'))
+    if (!values) return
+    const amount = Number(values.amount)
+    if (!(amount > 0)) { setError(t('Enter an amount greater than 0.')); return }
+    await run(`payment-${inv.id}`, () => send(`invoices/${inv.id}/payments`, 'POST', {amount, reference: values.reference.trim() || null}), t('Payment recorded.'))
   }
 
   async function uploadDoc(e: FormEvent<HTMLFormElement>) {
@@ -142,11 +174,11 @@ export function useJob360(id: string | undefined) {
     const form = e.currentTarget
     const fd = new FormData(form)
     const file = (form.elements.namedItem('file') as HTMLInputElement | null)?.files?.[0]
-    if (!file?.name) { setError('Select a file first.'); return }
+    if (!file?.name) { setError(t('Select a file first.')); return }
     fd.set('file', file)
     const problem = checkUpload(file)
     if (problem) { setError(problem); return }
-    const ok = await run('document', () => uploadApi(`${base}/documents/upload`, fd), 'Document uploaded successfully.')
+    const ok = await run('document', () => uploadApi(`${base}/documents/upload`, fd), t('Document uploaded successfully.'))
     if (ok) form.reset()
   }
 
@@ -159,7 +191,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, busy, loading, message, error, add, editShipment, editRevenue, editCost, editSimple, remove, voidItem, cleanup, pay, uploadDoc, download}
+  return {d, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, uploadDoc, download, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}

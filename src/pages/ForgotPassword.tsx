@@ -2,6 +2,7 @@ import {FormEvent, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {api} from '../api'
 import {errorMessage} from '../format'
+import {t} from '../i18n'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -26,16 +27,16 @@ export default function ForgotPassword() {
   return <div className="login">
     <form onSubmit={submit}>
       <div className="logoBox">OSE</div>
-      <h2>Forgot password</h2>
+      <h2>{t('Forgot password')}</h2>
       {sent
-        ? <div className="success" role="status">If {email} has an account, a link to set a new password is on its way. The link works for 30 minutes.</div>
+        ? <div className="success" role="status">{t('If {email} has an account, a link to set a new password is on its way. The link works for 30 minutes.', {email})}</div>
         : <>
-          <p>Enter your e-mail and we will send you a link to set a new password.</p>
+          <p>{t('Enter your e-mail and we will send you a link to set a new password.')}</p>
           {error && <div className="error">{error}</div>}
-          <label>Email<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required/></label>
-          <button disabled={busy}>{busy ? 'Sending...' : 'Send link'}</button>
+          <label>{t('Email')}<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required/></label>
+          <button disabled={busy}>{busy ? t('Sending...') : t('Send link')}</button>
         </>}
-      <Link to="/login">Back to sign in</Link>
+      <Link to="/login">{t('Back to sign in')}</Link>
     </form>
   </div>
 }

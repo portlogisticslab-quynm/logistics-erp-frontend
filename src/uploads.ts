@@ -1,3 +1,5 @@
+import {t} from './i18n'
+
 // Document upload rules, kept in step with the backend (app/services/storage.py, MAX_UPLOAD_MB).
 export const MAX_UPLOAD_MB = 20
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.xlsx', '.xls', '.csv', '.docx', '.doc', '.txt']
@@ -8,9 +10,9 @@ export function checkUpload(file: File): string | null {
   const dot = file.name.lastIndexOf('.')
   const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : ''
   if (!ACCEPTED_EXTENSIONS.includes(ext)) {
-    return `This file type is not accepted. Use PDF, image (PNG, JPG, WEBP), Excel (XLSX, XLS, CSV), Word (DOCX, DOC) or TXT.`
+    return t('This file type is not accepted. Use PDF, image (PNG, JPG, WEBP), Excel (XLSX, XLS, CSV), Word (DOCX, DOC) or TXT.')
   }
-  if (file.size === 0) return 'The file is empty.'
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return `The file is larger than ${MAX_UPLOAD_MB} MB.`
+  if (file.size === 0) return t('The file is empty.')
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return t('The file is larger than {mb} MB.', {mb: MAX_UPLOAD_MB})
   return null
 }

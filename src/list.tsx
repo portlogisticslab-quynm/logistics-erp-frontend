@@ -3,6 +3,7 @@ import {useSearchParams} from 'react-router-dom'
 import {ChevronLeft, ChevronRight, Search} from 'lucide-react'
 import {api} from './api'
 import {errorMessage} from './format'
+import {status, t} from './i18n'
 
 /** One page of a server-side list (see the backend's app/pagination.py). */
 export interface Page<T> {items: T[]; total: number; page: number; page_size: number}
@@ -65,7 +66,7 @@ export function SearchBox({list, placeholder}: {list: ListState; placeholder: st
   return <label className="searchBox">
     <Search size={16} aria-hidden/>
     <input
-      type="search" aria-label="Search" placeholder={placeholder} value={text} maxLength={100}
+      type="search" aria-label={t('Search')} placeholder={placeholder} value={text} maxLength={100}
       onChange={e => {
         const value = e.target.value
         setText(value)
@@ -77,11 +78,11 @@ export function SearchBox({list, placeholder}: {list: ListState; placeholder: st
 }
 
 /** A filter dropdown bound to one query parameter. */
-export function FilterSelect({list, name, label, options}: {list: ListState; name: string; label: string; options: readonly (string | readonly [string, string])[]}) {
-  return <select aria-label={`${label} filter`} value={list.get(name)} onChange={e => list.set(name, e.target.value)}>
-    <option value="">{label}: all</option>
+export function FilterSelect({list, name, label, options, statuses = false}: {list: ListState; name: string; label: string; options: readonly (string | readonly [string, string])[]; statuses?: boolean}) {
+  return <select aria-label={t('{label} filter', {label})} value={list.get(name)} onChange={e => list.set(name, e.target.value)}>
+    <option value="">{t('{label}: all', {label})}</option>
     {options.map(o => {
-      const [value, text] = typeof o === 'string' ? [o, o] : o
+      const [value, text] = typeof o === 'string' ? [o, statuses ? status(o) : o] : o
       return <option key={value} value={value}>{text}</option>
     })}
   </select>
@@ -94,7 +95,7 @@ export function DateFilter({list, name, label}: {list: ListState; name: string; 
 export function ListToolbar({list, children}: {list: ListState; children?: ReactNode}) {
   return <div className="listToolbar">
     {children}
-    {list.filtered && <button type="button" className="secondary" onClick={list.clear}>Clear filters</button>}
+    {list.filtered && <button type="button" className="secondary" onClick={list.clear}>{t('Clear filters')}</button>}
   </div>
 }
 
@@ -115,15 +116,15 @@ export function Pager({list, data}: {list: ListState; data: Page<unknown>}) {
   const first = data.total === 0 ? 0 : (data.page - 1) * data.page_size + 1
   const last = Math.min(data.total, data.page * data.page_size)
   return <div className="pager">
-    <span>{data.total === 0 ? 'No results' : `${first}–${last} of ${data.total}`}</span>
-    <button type="button" className="secondary" aria-label="Previous page" disabled={data.page <= 1} onClick={() => list.set('page', String(data.page - 1))}><ChevronLeft size={16}/></button>
-    <span>Page {data.page} / {pages}</span>
-    <button type="button" className="secondary" aria-label="Next page" disabled={data.page >= pages} onClick={() => list.set('page', String(data.page + 1))}><ChevronRight size={16}/></button>
+    <span>{data.total === 0 ? t('No results') : t('{first}–{last} of {total}', {first, last, total: data.total})}</span>
+    <button type="button" className="secondary" aria-label={t('Previous page')} disabled={data.page <= 1} onClick={() => list.set('page', String(data.page - 1))}><ChevronLeft size={16}/></button>
+    <span>{t('Page {page} / {pages}', {page: data.page, pages})}</span>
+    <button type="button" className="secondary" aria-label={t('Next page')} disabled={data.page >= pages} onClick={() => list.set('page', String(data.page + 1))}><ChevronRight size={16}/></button>
   </div>
 }
 
 /** Empty / loading row for a table with `columns` cells. */
 export function TableStatus({loading, count, columns, empty}: {loading: boolean; count: number; columns: number; empty: string}) {
   if (!loading && count > 0) return null
-  return <div className="tr"><span className="muted">{loading ? 'Loading...' : empty}</span>{Array.from({length: columns - 1}, (_, i) => <span key={i}/>)}</div>
+  return <div className="tr"><span className="muted">{loading ? t('Loading...') : empty}</span>{Array.from({length: columns - 1}, (_, i) => <span key={i}/>)}</div>
 }

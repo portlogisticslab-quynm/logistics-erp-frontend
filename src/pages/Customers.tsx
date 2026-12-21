@@ -4,6 +4,7 @@ import {useCan} from '../auth'
 import {errorMessage} from '../format'
 import {ListToolbar, Pager, SearchBox, SortHeader, TableStatus, usePagedList} from '../list'
 import type {Customer} from '../types'
+import {t} from '../i18n'
 
 export default function Customers() {
   const list = usePagedList<Customer>('/customers')
@@ -30,30 +31,30 @@ export default function Customers() {
   return <>
     <div className="pageTitle">
       <div>
-        <h2>Customers</h2>
-        <p>Single Source of Truth for customer master data.</p>
+        <h2>{t('Customers')}</h2>
+        <p>{t('Single Source of Truth for customer master data.')}</p>
       </div>
     </div>
 
     {(error || list.error) && <div className="error">{error || list.error}</div>}
 
     {canEdit && <form className="inlineForm" onSubmit={submit}>
-      <input placeholder="Code" value={code} onChange={e => setCode(e.target.value)} required/>
-      <input placeholder="Customer name" value={name} onChange={e => setName(e.target.value)} required/>
-      <input placeholder="Email" value={email} onChange={e => setEmail(e.target.value)}/>
-      <button>Add customer</button>
+      <input placeholder={t('Code')} value={code} onChange={e => setCode(e.target.value)} required/>
+      <input placeholder={t('Customer name')} value={name} onChange={e => setName(e.target.value)} required/>
+      <input placeholder={t('Email')} value={email} onChange={e => setEmail(e.target.value)}/>
+      <button>{t('Add customer')}</button>
     </form>}
 
     <ListToolbar list={list}>
-      <SearchBox list={list} placeholder="Search code, name, tax code, email, phone"/>
+      <SearchBox list={list} placeholder={t('Search code, name, tax code, email, phone')}/>
     </ListToolbar>
     <div className="table custtable">
       <div className="tr th">
-        <SortHeader list={list} field="code">Code</SortHeader>
-        <SortHeader list={list} field="name">Name</SortHeader>
-        <span>Email</span><span>Tax code</span>
+        <SortHeader list={list} field="code">{t('Code')}</SortHeader>
+        <SortHeader list={list} field="name">{t('Name')}</SortHeader>
+        <span>{t('Email')}</span><span>{t('Tax code')}</span>
       </div>
-      <TableStatus loading={list.loading} count={list.rows.length} columns={4} empty="No customers"/>
+      <TableStatus loading={list.loading} count={list.rows.length} columns={4} empty={t('No customers')}/>
       {list.rows.map(r => <div className="tr" key={r.id}>
         <span>{r.code}</span><span>{r.name}</span><span>{r.email || '—'}</span><span>{r.tax_code || '—'}</span>
       </div>)}

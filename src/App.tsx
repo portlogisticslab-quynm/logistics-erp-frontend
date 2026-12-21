@@ -3,6 +3,7 @@ import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {BriefcaseBusiness, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
+import {LangProvider, LangSwitch, t, tk} from './i18n'
 import ChangePassword from './pages/ChangePassword'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
@@ -19,11 +20,11 @@ import UsersPage from './pages/Users'
 import type {User} from './types'
 
 const LINKS = [
-  ['/', 'Dashboard', LayoutDashboard],
-  ['/customers', 'Customers', Users],
-  ['/quotations', 'Quotations', FileText],
-  ['/jobs', 'Jobs', BriefcaseBusiness],
-  ['/operations', 'Operations', Container],
+  ['/', tk('Dashboard'), LayoutDashboard],
+  ['/customers', tk('Customers'), Users],
+  ['/quotations', tk('Quotations'), FileText],
+  ['/jobs', tk('Jobs'), BriefcaseBusiness],
+  ['/operations', tk('Operations'), Container],
 ] as const
 
 /** Signed-in user and company: shown from the login cache at once, then refreshed from the API. */
@@ -52,25 +53,26 @@ function Shell() {
   const canManageUsers = !!user?.permissions?.includes('user.manage')
   const canViewMaster = !!user?.permissions?.includes('masterdata.view')
   const canEditSettings = !!user?.permissions?.includes('settings.edit')
-  const gated = (allowed: boolean, page: ReactElement) => !user?.permissions ? <p>Loading...</p> : allowed ? page : <Navigate to="/" replace/>
+  const gated = (allowed: boolean, page: ReactElement) => !user?.permissions ? <p>{t('Loading...')}</p> : allowed ? page : <Navigate to="/" replace/>
   return <SessionContext.Provider value={session}>
     <div className="app">
       <aside>
         <div className="brand"><b>OSE</b><span>Logistics ERP</span></div>
         {!user?.must_change_password && <>
-          {LINKS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={18}/>{label}</NavLink>)}
-          {canViewMaster && <NavLink to="/master-data"><Database size={18}/>Master data</NavLink>}
-          {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>Users</NavLink>}
-          {canEditSettings && <NavLink to="/settings"><SettingsIcon size={18}/>Settings</NavLink>}
-          <NavLink to="/account/password"><KeyRound size={18}/>Change password</NavLink>
+          {LINKS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={18}/>{t(label)}</NavLink>)}
+          {canViewMaster && <NavLink to="/master-data"><Database size={18}/>{t('Master data')}</NavLink>}
+          {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>{t('Users')}</NavLink>}
+          {canEditSettings && <NavLink to="/settings"><SettingsIcon size={18}/>{t('Settings')}</NavLink>}
+          <NavLink to="/account/password"><KeyRound size={18}/>{t('Change password')}</NavLink>
         </>}
-        <button className="logout" onClick={() => void signOut()}><LogOut size={18}/>Logout</button>
+        <button className="logout" onClick={() => void signOut()}><LogOut size={18}/>{t('Logout')}</button>
       </aside>
       <main>
         <header>
           <h1>{user?.company?.name || 'Logistics ERP'}</h1>
           <span className="badge">V{__APP_VERSION__}</span>
           {user && <span className="who" title={user.email}>{user.full_name} · {user.role}</span>}
+          <LangSwitch/>
         </header>
         <div className="content">
           {user?.must_change_password ? <ChangePassword required/> : <Routes>
@@ -92,5 +94,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <Routes><Route path="*" element={<Shell/>}/></Routes>
+  return <LangProvider><Routes><Route path="*" element={<Shell/>}/></Routes></LangProvider>
 }
