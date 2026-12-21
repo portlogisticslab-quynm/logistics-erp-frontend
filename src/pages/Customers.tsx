@@ -1,8 +1,10 @@
 import {FormEvent, useEffect, useState} from 'react'
 import {api} from '../api'
+import {errorMessage} from '../format'
+import type {Customer} from '../types'
 
 export default function Customers(){
-  const [rows,setRows]=useState<any[]>([])
+  const [rows,setRows]=useState<Customer[]>([])
   const [code,setCode]=useState('')
   const [name,setName]=useState('')
   const [email,setEmail]=useState('')
@@ -12,11 +14,11 @@ export default function Customers(){
   async function load(){
     try{
       setLoading(true)
-      const data = await api('/customers')
+      const data = await api<Customer[]>('/customers')
       setRows(Array.isArray(data) ? data : [])
       setError('')
-    }catch(err:any){
-      setError(err?.message || 'Unable to load customers')
+    }catch(err){
+      setError(errorMessage(err, 'Unable to load customers'))
     }finally{
       setLoading(false)
     }
@@ -37,8 +39,8 @@ export default function Customers(){
       setName('')
       setEmail('')
       await load()
-    }catch(err:any){
-      setError(err?.message || 'Unable to create customer')
+    }catch(err){
+      setError(errorMessage(err, 'Unable to create customer'))
     }
   }
 

@@ -1,2 +1,96 @@
-import {FormEvent,useEffect,useState} from 'react';import {api} from '../api'
-export default function Quotations(){const [rows,setRows]=useState<any[]>([]),[customers,setCustomers]=useState<any[]>([]);const [f,setF]=useState<any>({quote_number:'',customer_id:'',origin:'Hai Phong',destination:'Singapore',mode:'SEA',currency:'USD',expected_revenue:5200,expected_cost:4100});const load=()=>Promise.all([api('/quotations'),api('/customers')]).then(([q,c])=>{setRows(q);setCustomers(c)});useEffect(()=>{load()},[]);async function submit(e:FormEvent){e.preventDefault();await api('/quotations',{method:'POST',body:JSON.stringify({...f,customer_id:Number(f.customer_id),expected_revenue:Number(f.expected_revenue),expected_cost:Number(f.expected_cost)})});setF({...f,quote_number:''});load()}async function approve(id:number){await api(`/quotations/${id}/approve`,{method:'POST'});load()}async function convert(id:number){const n=prompt('Job number','HAN-SEA-EXP-2026-000001');if(!n)return;await api(`/quotations/${id}/convert-to-job`,{method:'POST',body:JSON.stringify({job_number:n})});location.href='/jobs'}return <><div className="pageTitle"><div><h2>Quotations</h2><p>Approved quotations convert directly to Jobs without duplicate entry.</p></div></div><form className="gridForm" onSubmit={submit}><input placeholder="Quote number" value={f.quote_number} onChange={e=>setF({...f,quote_number:e.target.value})} required/><select value={f.customer_id} onChange={e=>setF({...f,customer_id:e.target.value})} required><option value="">Customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}</select><input placeholder="Origin" value={f.origin} onChange={e=>setF({...f,origin:e.target.value})}/><input placeholder="Destination" value={f.destination} onChange={e=>setF({...f,destination:e.target.value})}/><select value={f.mode} onChange={e=>setF({...f,mode:e.target.value})}><option>SEA</option><option>AIR</option><option>ROAD</option><option>RAIL</option><option>MULTIMODAL</option></select><input type="number" placeholder="Expected revenue" value={f.expected_revenue} onChange={e=>setF({...f,expected_revenue:e.target.value})}/><input type="number" placeholder="Expected cost" value={f.expected_cost} onChange={e=>setF({...f,expected_cost:e.target.value})}/><button>Create quotation</button></form><div className="table qtable"><div className="tr th"><span>No.</span><span>Route</span><span>Mode</span><span>Expected GP</span><span>Status</span><span>Actions</span></div>{rows.map(r=><div className="tr" key={r.id}><span>{r.quote_number}</span><span>{r.origin} → {r.destination}</span><span>{r.mode}</span><span>${(Number(r.expected_revenue)-Number(r.expected_cost)).toLocaleString()}</span><span><i className={`status ${r.status.toLowerCase()}`}>{r.status}</i></span><span className="actions">{r.status==='DRAFT'&&<button onClick={()=>approve(r.id)}>Approve</button>}{r.status==='APPROVED'&&<button onClick={()=>convert(r.id)}>Convert to Job</button>}</span></div>)}</div></>}
+import {FormEvent, useCallback, useEffect, useState} from 'react'
+import {api} from '../api'
+import {errorMessage} from '../format'
+import type {Customer, Quotation} from '../types'
+
+const MODES = ['SEA', 'AIR', 'ROAD', 'RAIL', 'MULTIMODAL']
+const EMPTY_FORM = {quote_number: '', customer_id: '', origin: 'Hai Phong', destination: 'Singapore', mode: 'SEA', currency: 'USD', expected_revenue: '5200', expected_cost: '4100'}
+
+export default function Quotations() {
+  const [rows, setRows] = useState<Quotation[]>([])
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [f, setF] = useState(EMPTY_FORM)
+  const [error, setError] = useState('')
+  const set = (key: keyof typeof EMPTY_FORM) => (e: {target: {value: string}}) => setF({...f, [key]: e.target.value})
+
+  const load = useCallback(async () => {
+    try {
+      const [q, c] = await Promise.all([api<Quotation[]>('/quotations'), api<Customer[]>('/customers')])
+      setRows(q)
+      setCustomers(c)
+    } catch (e) {
+      setError(errorMessage(e, 'Unable to load quotations'))
+    }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  async function guarded(fn: () => Promise<unknown>) {
+    try {
+      setError('')
+      await fn()
+    } catch (e) {
+      setError(errorMessage(e, 'Operation failed'))
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void guarded(async () => {
+      await api('/quotations', {
+        method: 'POST',
+        body: JSON.stringify({...f, customer_id: Number(f.customer_id), expected_revenue: Number(f.expected_revenue), expected_cost: Number(f.expected_cost)}),
+      })
+      setF({...f, quote_number: ''})
+      await load()
+    })
+  }
+
+  const approve = (id: number) => guarded(async () => {
+    await api(`/quotations/${id}/approve`, {method: 'POST'})
+    await load()
+  })
+
+  const convert = (id: number) => guarded(async () => {
+    const jobNumber = prompt('Job number', 'HAN-SEA-EXP-2026-000001')
+    if (!jobNumber) return
+    await api(`/quotations/${id}/convert-to-job`, {method: 'POST', body: JSON.stringify({job_number: jobNumber})})
+    location.href = '/jobs'
+  })
+
+  return <>
+    <div className="pageTitle">
+      <div>
+        <h2>Quotations</h2>
+        <p>Approved quotations convert directly to Jobs without duplicate entry.</p>
+      </div>
+    </div>
+    {error && <div className="error">{error}</div>}
+    <form className="gridForm" onSubmit={submit}>
+      <input placeholder="Quote number" value={f.quote_number} onChange={set('quote_number')} required/>
+      <select value={f.customer_id} onChange={set('customer_id')} required>
+        <option value="">Customer</option>
+        {customers.map(c => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
+      </select>
+      <input placeholder="Origin" value={f.origin} onChange={set('origin')}/>
+      <input placeholder="Destination" value={f.destination} onChange={set('destination')}/>
+      <select value={f.mode} onChange={set('mode')}>{MODES.map(m => <option key={m}>{m}</option>)}</select>
+      <input type="number" placeholder="Expected revenue" value={f.expected_revenue} onChange={set('expected_revenue')}/>
+      <input type="number" placeholder="Expected cost" value={f.expected_cost} onChange={set('expected_cost')}/>
+      <button>Create quotation</button>
+    </form>
+    <div className="table qtable">
+      <div className="tr th"><span>No.</span><span>Route</span><span>Mode</span><span>Expected GP</span><span>Status</span><span>Actions</span></div>
+      {rows.map(r => <div className="tr" key={r.id}>
+        <span>{r.quote_number}</span>
+        <span>{r.origin} → {r.destination}</span>
+        <span>{r.mode}</span>
+        <span>${(Number(r.expected_revenue) - Number(r.expected_cost)).toLocaleString()}</span>
+        <span><i className={`status ${r.status.toLowerCase()}`}>{r.status}</i></span>
+        <span className="actions">
+          {r.status === 'DRAFT' && <button onClick={() => void approve(r.id)}>Approve</button>}
+          {r.status === 'APPROVED' && <button onClick={() => void convert(r.id)}>Convert to Job</button>}
+        </span>
+      </div>)}
+    </div>
+  </>
+}
