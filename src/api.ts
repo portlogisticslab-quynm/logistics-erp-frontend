@@ -1,8 +1,20 @@
+import type {User} from './types'
+
 export const BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1'
 
 export function getToken() { return localStorage.getItem('token') || '' }
 export function setToken(t: string) { localStorage.setItem('token', t) }
 export function logout() { localStorage.removeItem('token'); localStorage.removeItem('user') }
+
+export function getStoredUser(): User | null {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || 'null')
+    return u && typeof u === 'object' && typeof u.email === 'string' ? u as User : null
+  } catch {
+    return null
+  }
+}
+export function storeUser(u: User) { localStorage.setItem('user', JSON.stringify(u)) }
 
 async function fail(r: Response): Promise<never> {
   let msg = 'Request failed'

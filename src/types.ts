@@ -1,7 +1,8 @@
 // Shapes returned by the backend API (see logistics-erp-backend). Decimal values arrive as strings.
 export type Money = string | number
 
-export interface User {id: number; email: string; full_name: string; role: string}
+export interface Company {id: number; code: string; name: string}
+export interface User {id: number; email: string; full_name: string; role: string; company?: Company}
 export interface LoginResponse {access_token: string; token_type: string; user: User}
 
 export interface Customer {

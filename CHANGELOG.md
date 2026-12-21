@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.0.0-alpha.8 — Phase 1, step 1: multi-tenant
+
+- Header shows the signed-in user's company (from login, refreshed from `GET /auth/me`) and the user name and role,
+  instead of the fixed "Logistics_managment" title. Needs backend alpha.8.
+- `getStoredUser()` / `storeUser()` replace direct `localStorage` access; a malformed cached user is ignored.
+- 3 new tests for the app shell (10 in total).
+
 ## V1.0.0-alpha.7 — Phase 0: foundation (no new features)
 
 - Fixed: `npm run build` failed (`import.meta.env` and CSS import had no type declarations).
