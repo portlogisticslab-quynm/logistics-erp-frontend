@@ -1,5 +1,5 @@
 import {FormEvent, useState} from 'react'
-import {api, setToken} from '../api'
+import {api, setToken, storeUser} from '../api'
 import {errorMessage} from '../format'
 import type {LoginResponse} from '../types'
 
@@ -14,7 +14,7 @@ export default function Login() {
     try {
       const r = await api<LoginResponse>('/auth/login', {method: 'POST', body: JSON.stringify({email, password})})
       setToken(r.access_token)
-      localStorage.setItem('user', JSON.stringify(r.user))
+      storeUser(r.user)
       location.href = '/'
     } catch (err) {
       setError(errorMessage(err, 'Sign in failed'))
