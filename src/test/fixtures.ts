@@ -34,6 +34,11 @@ export function jsonResponse(body: unknown, status = 200) {
   return new Response(status === 204 ? null : JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}})
 }
 
+/** A one-page list answer, as the backend's paginated endpoints return it. */
+export function page<T>(items: T[], total = items.length, pageNo = 1, pageSize = 25) {
+  return {items, total, page: pageNo, page_size: pageSize}
+}
+
 export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view', 'customer.view', 'customer.edit', 'quotation.view', 'quotation.edit', 'quotation.approve',
   'quotation.convert', 'job.view', 'job.view_all', 'operations.edit', 'document.edit', 'finance.edit', 'finance.void',

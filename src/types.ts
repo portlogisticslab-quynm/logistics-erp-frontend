@@ -42,6 +42,21 @@ export interface Job {
   direction?: string | null; created_at: string
 }
 
+export interface QuotationRow extends Quotation {customer_name?: string | null}
+export interface JobRow extends Job {customer_name?: string | null}
+export interface ShipmentRow {
+  id: number; shipment_number: string; job_id: number; job_number: string; customer_name: string | null
+  origin: string; destination: string; carrier: string | null; etd: string | null; eta: string | null; status: string; created_at: string
+}
+export interface ContainerRow {
+  id: number; job_id: number; job_number: string; shipment_id: number | null; container_number: string
+  seal_number: string | null; container_type: string; status: string; created_at: string
+}
+export interface BillRow {
+  id: number; job_id: number; job_number: string; shipment_id: number | null; bl_type: string; bl_number: string
+  shipper: string | null; consignee: string | null; notify_party: string | null; status: string; created_at: string
+}
+
 export interface DashboardSummary {
   customers: number; jobs: number; shipments: number; invoices: number; actual_revenue: Money; actual_cost: Money
   gross_profit: Money; invoiced: Money; payments_received: Money; outstanding_receivables: Money

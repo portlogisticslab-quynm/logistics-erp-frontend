@@ -1,5 +1,16 @@
 # Changelog
 
+## V1.0.0-alpha.12 — Phase 1, step 5: search, filters and pagination
+
+- Customers, Quotations and Jobs search, filter, sort and page on the server (25 rows a page). Search waits until
+  typing pauses; search text, filters, sort and page are kept in the address bar, so a filtered list can be
+  bookmarked and the Back button returns to it. "Clear filters" resets everything.
+- Jobs: search also finds container and B/L numbers; filters for financial status, mode, direction and created
+  date. Quotations: status, mode, customer and created date. Both lists show the customer name.
+- New **Operations** page: every shipment, container and bill of lading across your Jobs, each linked to its Job 360.
+- "Convert to Job" opens the new Job without reloading the app.
+- 3 new tests (34 in total). Needs backend alpha.12 (list endpoints now return pages).
+
 ## V1.0.0-alpha.11 — Phase 1, step 4: master data and automatic numbering
 
 - Forms pick from the company's master data: ports for origin/destination (suggestions, UN/LOCODE), carriers and
