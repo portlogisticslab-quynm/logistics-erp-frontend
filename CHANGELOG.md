@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.0.0-alpha.16 — Staging: sign in without a password behind Cloudflare Access
+
+- The sign-in page first asks the API to sign in with the Cloudflare Access identity (`POST /auth/access-login`).
+  Behind Access (staging) the app opens straight away without a password; elsewhere the API answers 404 and the
+  password form shows as before. An e-mail without an account gets a clear message.
+- After **Sign out** the page does not sign straight back in for that tab; signing in with a password clears this.
+- The Users page shows Access sign-ins.
+- Downloads work when `VITE_API_BASE_URL` is a relative address (`/api/v1`), which staging now uses.
+- 4 new tests (51 in total).
+
 ## V1.0.0-alpha.15 — Phase 1, step 8: web server headers for staging
 
 - nginx sent no security headers at all: a location with its own `add_header` drops the server-level ones. Every

@@ -123,7 +123,7 @@ export default function UsersPage() {
         {events.length === 0 && <div className="tr"><span>{t('No sign-ins yet')}</span></div>}
         {events.map(e => <div className={`tr ${e.success ? '' : 'failed'}`} key={e.id}>
           <span>{dateTime(e.created_at)}</span><span>{e.email}</span><span>{e.ip || '—'}</span>
-          <span>{e.success ? t('Signed in') : e.reason === 'locked' ? t('Blocked (locked)') : e.reason === 'disabled' ? t('Account locked') : t('Wrong password')}</span>
+          <span>{e.success ? (e.reason === 'access' ? t('Signed in (Cloudflare Access)') : t('Signed in')) : e.reason === 'access_unknown' ? t('No account (Cloudflare Access)') : e.reason === 'locked' ? t('Blocked (locked)') : e.reason === 'disabled' ? t('Account locked') : t('Wrong password')}</span>
         </div>)}
       </div>
     </section>

@@ -374,6 +374,10 @@ export const VI: Record<string, string> = {
   'Blocked (locked)': 'Bị chặn (đang khóa tạm)',
   'Account locked': 'Tài khoản đã khóa',
   'Wrong password': 'Sai mật khẩu',
+  'Signed in (Cloudflare Access)': 'Đã đăng nhập (Cloudflare Access)',
+  'No account (Cloudflare Access)': 'Không có tài khoản (Cloudflare Access)',
+  'Signing in...': 'Đang đăng nhập...',
+  'This e-mail has no account in this app': 'Email này chưa có tài khoản trong app',
   'Unable to load users': 'Không tải được danh sách người dùng',
 
   // Messages from the API (shown in the user's language when they match exactly)

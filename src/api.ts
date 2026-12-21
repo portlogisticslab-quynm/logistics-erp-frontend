@@ -37,7 +37,7 @@ function authHeaders(extra: Record<string, string> = {}) {
 }
 
 // Public auth endpoints: a 401 there is an answer (e.g. wrong password), not an expired session.
-const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password']
+const NO_REFRESH = ['/auth/login', '/auth/access-login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password']
 
 let refreshing: Promise<boolean> | null = null
 
@@ -96,7 +96,7 @@ export async function uploadApi<T = unknown>(path: string, formData: FormData): 
 export async function downloadViaLink(linkPath: string) {
   const {url} = await api<{url: string; expires_in: number; file_name: string}>(linkPath)
   const a = document.createElement('a')
-  a.href = url.startsWith('/') ? new URL(BASE).origin + url : url
+  a.href = url.startsWith('/') ? new URL(BASE, location.origin).origin + url : url
   a.rel = 'noopener'
   document.body.appendChild(a)
   a.click()
@@ -109,5 +109,32 @@ export async function signOut() {
     await fetch(`${BASE}/auth/logout`, {method: 'POST', credentials: 'include'})
   } catch { /* offline: the local session is cleared anyway */ }
   logout()
+  // Behind Cloudflare Access the login page would sign straight back in; remember that the user chose to leave.
+  try { sessionStorage.setItem(SIGNED_OUT, '1') } catch { /* storage disabled */ }
   location.href = '/login'
 }
+
+const SIGNED_OUT = 'signed_out'
+
+/**
+ * Sign in with the Cloudflare Access identity, when the site sits behind Access (staging). Returns false when the
+ * API has Access sign-in turned off (404) or the user just signed out; throws with the API's message otherwise.
+ */
+export async function accessLogin(): Promise<boolean> {
+  try { if (sessionStorage.getItem(SIGNED_OUT)) return false } catch { /* storage disabled */ }
+  let r: Response
+  try {
+    r = await fetch(`${BASE}/auth/access-login`, {method: 'POST', credentials: 'include'})
+  } catch {
+    return false
+  }
+  if (r.status === 404 || r.status === 405) return false
+  if (!r.ok) await fail(r)
+  const data = await r.json() as LoginResponse
+  setToken(data.access_token)
+  storeUser(data.user)
+  return true
+}
+
+/** Forget the "signed out" mark, so the next visit may sign in through Cloudflare Access again. */
+export function clearSignedOut() { try { sessionStorage.removeItem(SIGNED_OUT) } catch { /* storage disabled */ } }
