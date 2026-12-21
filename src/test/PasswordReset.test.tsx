@@ -15,15 +15,15 @@ describe('forgotten password', () => {
   })
 
   it('links from sign-in and asks for a reset e-mail', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({ok: true}, 202))
+    const fetchMock = vi.fn(async (url: string) => url.endsWith('/auth/access-login') ? jsonResponse({detail: 'Not Found'}, 404) : jsonResponse({ok: true}, 202))
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     renderAt('/login')
-    await user.click(screen.getByRole('link', {name: 'Forgot password?'}))
+    await user.click(await screen.findByRole('link', {name: 'Forgot password?'}))
     await user.type(screen.getByLabelText('Email'), 'me@ose.vn')
     await user.click(screen.getByRole('button', {name: 'Send link'}))
     expect(await screen.findByText(/a link to set a new password is on its way/)).toBeTruthy()
-    expect(JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({email: 'me@ose.vn'})
+    expect(JSON.parse((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({email: 'me@ose.vn'})
   })
 
   it('sets a new password from the e-mailed link without being signed in', async () => {
