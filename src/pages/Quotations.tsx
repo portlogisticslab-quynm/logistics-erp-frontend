@@ -2,10 +2,12 @@ import {FormEvent, useCallback, useEffect, useState} from 'react'
 import {api} from '../api'
 import {useCan} from '../auth'
 import {errorMessage} from '../format'
-import type {Customer, Quotation} from '../types'
+import {MasterDatalist, MasterSelect, useMasterData} from '../masterData'
+import type {Customer, Job, Quotation} from '../types'
 
 const MODES = ['SEA', 'AIR', 'ROAD', 'RAIL', 'MULTIMODAL']
-const EMPTY_FORM = {quote_number: '', customer_id: '', origin: 'Hai Phong', destination: 'Singapore', mode: 'SEA', currency: 'USD', expected_revenue: '5200', expected_cost: '4100'}
+const DIRECTIONS = [['EXP', 'Export'], ['IMP', 'Import'], ['DOM', 'Domestic']]
+const EMPTY_FORM = {quote_number: '', customer_id: '', origin: '', destination: '', mode: 'SEA', direction: 'EXP', currency: 'USD', expected_revenue: '', expected_cost: ''}
 
 export default function Quotations() {
   const [rows, setRows] = useState<Quotation[]>([])
@@ -13,6 +15,7 @@ export default function Quotations() {
   const [f, setF] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
   const can = useCan()
+  const list = useMasterData()
   const set = (key: keyof typeof EMPTY_FORM) => (e: {target: {value: string}}) => setF({...f, [key]: e.target.value})
 
   const load = useCallback(async () => {
@@ -40,7 +43,7 @@ export default function Quotations() {
     void guarded(async () => {
       await api('/quotations', {
         method: 'POST',
-        body: JSON.stringify({...f, customer_id: Number(f.customer_id), expected_revenue: Number(f.expected_revenue), expected_cost: Number(f.expected_cost)}),
+        body: JSON.stringify({...f, quote_number: f.quote_number.trim() || null, customer_id: Number(f.customer_id), expected_revenue: Number(f.expected_revenue || 0), expected_cost: Number(f.expected_cost || 0)}),
       })
       setF({...f, quote_number: ''})
       await load()
@@ -53,10 +56,9 @@ export default function Quotations() {
   })
 
   const convert = (id: number) => guarded(async () => {
-    const jobNumber = prompt('Job number', 'HAN-SEA-EXP-2026-000001')
-    if (!jobNumber) return
-    await api(`/quotations/${id}/convert-to-job`, {method: 'POST', body: JSON.stringify({job_number: jobNumber})})
-    location.href = '/jobs'
+    // The Job number comes from the company's numbering template.
+    const job = await api<Job>(`/quotations/${id}/convert-to-job`, {method: 'POST', body: JSON.stringify({})})
+    location.href = `/jobs/${job.id}`
   })
 
   return <>
@@ -68,14 +70,17 @@ export default function Quotations() {
     </div>
     {error && <div className="error">{error}</div>}
     {can('quotation.edit') && <form className="gridForm" onSubmit={submit}>
-      <input placeholder="Quote number" value={f.quote_number} onChange={set('quote_number')} required/>
-      <select value={f.customer_id} onChange={set('customer_id')} required>
+      <input placeholder="Quote number (empty: automatic)" aria-label="Quote number" value={f.quote_number} onChange={set('quote_number')}/>
+      <select aria-label="Customer" value={f.customer_id} onChange={set('customer_id')} required>
         <option value="">Customer</option>
         {customers.map(c => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
       </select>
-      <input placeholder="Origin" value={f.origin} onChange={set('origin')}/>
-      <input placeholder="Destination" value={f.destination} onChange={set('destination')}/>
-      <select value={f.mode} onChange={set('mode')}>{MODES.map(m => <option key={m}>{m}</option>)}</select>
+      <input placeholder="Origin (port code)" aria-label="Origin" list="ports" value={f.origin} onChange={set('origin')} required/>
+      <input placeholder="Destination (port code)" aria-label="Destination" list="ports" value={f.destination} onChange={set('destination')} required/>
+      <MasterDatalist id="ports" items={list('port')}/>
+      <select aria-label="Mode" value={f.mode} onChange={set('mode')}>{MODES.map(m => <option key={m}>{m}</option>)}</select>
+      <select aria-label="Direction" value={f.direction} onChange={set('direction')}>{DIRECTIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+      <MasterSelect name="currency" label="Currency" items={list('currency')} fallback={['USD', 'VND']} value={f.currency} onChange={v => setF({...f, currency: v})}/>
       <input type="number" placeholder="Expected revenue" value={f.expected_revenue} onChange={set('expected_revenue')}/>
       <input type="number" placeholder="Expected cost" value={f.expected_cost} onChange={set('expected_cost')}/>
       <button>Create quotation</button>

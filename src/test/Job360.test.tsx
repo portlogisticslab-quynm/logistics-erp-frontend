@@ -5,7 +5,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import Job360 from '../pages/job360/Job360'
 import {SessionContext} from '../auth'
 import type {User} from '../types'
-import {admin, job360, jsonResponse, ops, viewer} from './fixtures'
+import {refreshMasterData} from '../masterData'
+import {admin, job360, jsonResponse, masterItems, ops, viewer} from './fixtures'
 
 function renderJob(user: User = admin) {
   return render(
@@ -21,9 +22,11 @@ describe('Job 360', () => {
   let fetchMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
+    refreshMasterData()
     localStorage.setItem('token', 't0k3n')
     fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/jobs/1/360')) return jsonResponse(job360)
+      if (url.endsWith('/master-data')) return jsonResponse(masterItems)
       if (init?.method === 'POST') return jsonResponse({item_id: 3}, 201)
       return jsonResponse({ok: true})
     })
@@ -73,9 +76,8 @@ describe('Job 360', () => {
     await screen.findByText('Job information')
     await user.click(screen.getByRole('button', {name: 'Finance'}))
 
-    const [chargeCode] = screen.getAllByPlaceholderText('Charge code')
+    await user.selectOptions(await screen.findByRole('combobox', {name: 'Revenue charge code'}), 'DOC')
     const [amount] = screen.getAllByPlaceholderText('Amount')
-    await user.type(chargeCode, 'DOC')
     await user.type(amount, '35')
     await user.click(screen.getByRole('button', {name: 'Add revenue'}))
 

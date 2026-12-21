@@ -1,5 +1,6 @@
 import {useCan} from '../../auth'
 import {isActive, money} from '../../format'
+import {MasterDatalist, MasterSelect, useMasterData} from '../../masterData'
 import type {Job360Ctx} from './useJob360'
 
 export default function FinanceTab(ctx: Job360Ctx) {
@@ -8,6 +9,8 @@ export default function FinanceTab(ctx: Job360Ctx) {
   const edit = can('finance.edit')
   const voidLine = can('finance.void')
   const voidInvoice = can('invoice.void')
+  const list = useMasterData()
+  const currencies = list('currency')
   const f = d.financials
   return <>
     {edit && <div className="financeToolbar">
@@ -19,10 +22,10 @@ export default function FinanceTab(ctx: Job360Ctx) {
       <section>
         <h3>Revenue</h3>
         {edit && <form className="stack" onSubmit={e => void add('revenue', e)}>
-          <input name="charge_code" placeholder="Charge code" required/>
+          <MasterSelect name="charge_code" label="Revenue charge code" items={list('charge_code', 'REVENUE')} fallback={['OFR', 'THC', 'DOC']}/>
           <input name="description" placeholder="Description"/>
           <input name="amount" type="number" step="0.01" placeholder="Amount" required/>
-          <input name="currency" defaultValue={d.job.currency}/>
+          <MasterSelect name="currency" label="Revenue currency" items={currencies} fallback={['USD', 'VND']} defaultValue={d.job.currency}/>
           <button disabled={!!busy}>Add revenue</button>
         </form>}
         {d.revenue_items.map(x => <div className={`compactRow ${x.status === 'VOID' ? 'voided' : ''}`} key={x.id}>
@@ -36,11 +39,12 @@ export default function FinanceTab(ctx: Job360Ctx) {
       <section>
         <h3>Cost</h3>
         {edit && <form className="stack" onSubmit={e => void add('cost', e)}>
-          <input name="charge_code" placeholder="Charge code" required/>
-          <input name="supplier" placeholder="Supplier"/>
+          <MasterSelect name="charge_code" label="Cost charge code" items={list('charge_code', 'COST')} fallback={['OFR', 'THC', 'DOC']}/>
+          <input name="supplier" placeholder="Supplier" list="suppliers"/>
+          <MasterDatalist id="suppliers" items={list('supplier')}/>
           <input name="description" placeholder="Description"/>
           <input name="amount" type="number" step="0.01" placeholder="Amount" required/>
-          <input name="currency" defaultValue={d.job.currency}/>
+          <MasterSelect name="currency" label="Cost currency" items={currencies} fallback={['USD', 'VND']} defaultValue={d.job.currency}/>
           <button disabled={!!busy}>Add cost</button>
         </form>}
         {d.cost_items.map(x => <div className={`compactRow ${x.status === 'VOID' ? 'voided' : ''}`} key={x.id}>
@@ -56,9 +60,9 @@ export default function FinanceTab(ctx: Job360Ctx) {
     <section>
       <h3>Invoices & Payments</h3>
       {edit && <form className="inlineForm" onSubmit={e => void add('invoice', e)}>
-        <input name="invoice_number" placeholder="Invoice no." required/>
+        <input name="invoice_number" placeholder="Invoice no. (empty: automatic)" aria-label="Invoice number"/>
         <input name="amount" type="number" step="0.01" placeholder="Amount" required/>
-        <input name="currency" defaultValue={d.job.currency}/>
+        <MasterSelect name="currency" label="Invoice currency" items={currencies} fallback={['USD', 'VND']} defaultValue={d.job.currency}/>
         <input name="due_date" type="date"/>
         <button disabled={!!busy}>Issue invoice</button>
       </form>}

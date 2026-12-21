@@ -5,7 +5,7 @@ export interface Company {id: number; code: string; name: string}
 export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
-  | 'finance.void' | 'invoice.void' | 'user.manage'
+  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
 export interface User {
@@ -23,17 +23,23 @@ export interface Customer {
   tax_code: string | null; payment_terms: string | null; credit_limit: Money; created_at: string
 }
 
+export type MasterKind = 'port' | 'carrier' | 'supplier' | 'charge_code' | 'container_type' | 'currency'
+export interface MasterItem {id: number; kind: MasterKind; code: string; name: string; category: string | null; country: string | null; is_active: boolean}
+export interface CompanySettings {
+  company: Company; branch_code: string | null; numbering: Record<string, string>; preview: Record<string, string>
+}
+
 export interface Quotation {
   id: number; quote_number: string; customer_id: number; origin: string; destination: string; mode: string
   incoterms: string | null; currency: string; expected_revenue: Money; expected_cost: Money; status: string
-  valid_until: string | null; created_at: string
+  valid_until: string | null; direction?: string | null; created_at: string
 }
 
 export interface Job {
   id: number; job_number: string; customer_id: number; quotation_id: number | null; origin: string; destination: string
   mode: string; incoterms: string | null; currency: string; expected_revenue: Money; expected_cost: Money
   operational_status: string; documentation_status: string; financial_status: string; closing_status: string
-  created_at: string
+  direction?: string | null; created_at: string
 }
 
 export interface DashboardSummary {

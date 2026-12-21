@@ -1,4 +1,4 @@
-import type {Job360Data, Permission, User} from '../types'
+import type {Job360Data, MasterItem, Permission, User} from '../types'
 
 export const job360: Job360Data = {
   job: {
@@ -37,9 +37,9 @@ export function jsonResponse(body: unknown, status = 200) {
 export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view', 'customer.view', 'customer.edit', 'quotation.view', 'quotation.edit', 'quotation.approve',
   'quotation.convert', 'job.view', 'job.view_all', 'operations.edit', 'document.edit', 'finance.edit', 'finance.void',
-  'invoice.void', 'user.manage',
+  'invoice.void', 'user.manage', 'masterdata.view', 'masterdata.edit', 'settings.edit',
 ]
-const READ: Permission[] = ['dashboard.view', 'customer.view', 'quotation.view', 'job.view', 'job.view_all']
+const READ: Permission[] = ['dashboard.view', 'customer.view', 'quotation.view', 'job.view', 'job.view_all', 'masterdata.view']
 
 export function makeUser(role: string, permissions: Permission[], extra: Partial<User> = {}): User {
   return {id: 1, email: `${role}@ose.vn`, full_name: `${role} user`, role, permissions, company: {id: 1, code: 'OSE', name: 'Công ty OSE Việt Nam'}, ...extra}
@@ -47,3 +47,14 @@ export function makeUser(role: string, permissions: Permission[], extra: Partial
 export const admin = makeUser('admin', ALL_PERMISSIONS)
 export const viewer = makeUser('viewer', READ)
 export const ops = makeUser('ops', [...READ, 'operations.edit', 'document.edit'])
+
+const item = (id: number, kind: MasterItem['kind'], code: string, name: string, category: string | null = null): MasterItem =>
+  ({id, kind, code, name, category, country: null, is_active: true})
+export const masterItems: MasterItem[] = [
+  item(1, 'port', 'VNHPH', 'Hai Phong', 'SEA'), item(2, 'port', 'SGSIN', 'Singapore', 'SEA'),
+  item(3, 'charge_code', 'OFR', 'Ocean freight', 'BOTH'), item(4, 'charge_code', 'DOC', 'Documentation fee', 'BOTH'),
+  item(5, 'charge_code', 'COM', 'Commission', 'COST'),
+  item(6, 'currency', 'USD', 'US dollar'), item(7, 'currency', 'VND', 'Vietnamese dong'),
+  item(8, 'container_type', '40HC', "40' high cube"), item(9, 'carrier', 'MAEU', 'Maersk', 'SEA'),
+  item(10, 'supplier', 'TCS', 'Tan Cang'),
+]

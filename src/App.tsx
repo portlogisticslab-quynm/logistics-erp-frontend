@@ -1,6 +1,6 @@
-import {useCallback, useEffect, useState} from 'react'
+import {ReactElement, useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
-import {BriefcaseBusiness, FileText, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Users} from 'lucide-react'
+import {BriefcaseBusiness, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import ChangePassword from './pages/ChangePassword'
@@ -10,8 +10,10 @@ import ForgotPassword from './pages/ForgotPassword'
 import Job360 from './pages/job360/Job360'
 import Jobs from './pages/Jobs'
 import Login from './pages/Login'
+import MasterData from './pages/MasterData'
 import Quotations from './pages/Quotations'
 import ResetPassword from './pages/ResetPassword'
+import Settings from './pages/Settings'
 import UsersPage from './pages/Users'
 import type {User} from './types'
 
@@ -46,13 +48,18 @@ function Shell() {
   if (loc.pathname === '/reset-password') return <ResetPassword/>
   if (!getToken()) return <Navigate to="/login" replace/>
   const canManageUsers = !!user?.permissions?.includes('user.manage')
+  const canViewMaster = !!user?.permissions?.includes('masterdata.view')
+  const canEditSettings = !!user?.permissions?.includes('settings.edit')
+  const gated = (allowed: boolean, page: ReactElement) => !user?.permissions ? <p>Loading...</p> : allowed ? page : <Navigate to="/" replace/>
   return <SessionContext.Provider value={session}>
     <div className="app">
       <aside>
         <div className="brand"><b>OSE</b><span>Logistics ERP</span></div>
         {!user?.must_change_password && <>
           {LINKS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={18}/>{label}</NavLink>)}
+          {canViewMaster && <NavLink to="/master-data"><Database size={18}/>Master data</NavLink>}
           {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>Users</NavLink>}
+          {canEditSettings && <NavLink to="/settings"><SettingsIcon size={18}/>Settings</NavLink>}
           <NavLink to="/account/password"><KeyRound size={18}/>Change password</NavLink>
         </>}
         <button className="logout" onClick={() => void signOut()}><LogOut size={18}/>Logout</button>
@@ -70,7 +77,9 @@ function Shell() {
             <Route path="/quotations" element={<Quotations/>}/>
             <Route path="/jobs" element={<Jobs/>}/>
             <Route path="/jobs/:id" element={<Job360/>}/>
-            <Route path="/users" element={!user?.permissions ? <p>Loading...</p> : canManageUsers ? <UsersPage/> : <Navigate to="/" replace/>}/>
+            <Route path="/users" element={gated(canManageUsers, <UsersPage/>)}/>
+            <Route path="/master-data" element={gated(canViewMaster, <MasterData/>)}/>
+            <Route path="/settings" element={gated(canEditSettings, <Settings/>)}/>
             <Route path="/account/password" element={<ChangePassword/>}/>
           </Routes>}
         </div>

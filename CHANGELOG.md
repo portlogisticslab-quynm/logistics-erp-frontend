@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0-alpha.11 — Phase 1, step 4: master data and automatic numbering
+
+- Forms pick from the company's master data: ports for origin/destination (suggestions, UN/LOCODE), carriers and
+  suppliers (suggestions), charge codes, currencies and container types (lists). Revenue forms only offer revenue or
+  shared charge codes, cost forms cost or shared ones. Old values stay selectable.
+- Quotation, Job and invoice numbers are automatic when left empty. "Convert to Job" no longer asks for a number and
+  opens the new Job.
+- Quotations get a direction (Export / Import / Domestic).
+- New **Master data** page (everyone reads; admins add, rename, deactivate) and **Settings** page (admins: branch
+  code and numbering templates with a preview of the next numbers).
+- 6 new tests (31 in total). Needs backend alpha.11.
+
 ## V1.0.0-alpha.10 — Phase 1, step 3: safer sign-in
 
 - Sessions renew themselves: when the 15-minute access token expires, the app gets a new one from the HttpOnly
