@@ -3,13 +3,17 @@ import userEvent from '@testing-library/user-event'
 import {MemoryRouter, Route, Routes} from 'react-router-dom'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import Job360 from '../pages/job360/Job360'
-import {job360, jsonResponse} from './fixtures'
+import {SessionContext} from '../auth'
+import type {User} from '../types'
+import {admin, job360, jsonResponse, ops, viewer} from './fixtures'
 
-function renderJob() {
+function renderJob(user: User = admin) {
   return render(
-    <MemoryRouter initialEntries={['/jobs/1']}>
-      <Routes><Route path="/jobs/:id" element={<Job360/>}/></Routes>
-    </MemoryRouter>,
+    <SessionContext.Provider value={{user, setUser: () => {}}}>
+      <MemoryRouter initialEntries={['/jobs/1']}>
+        <Routes><Route path="/jobs/:id" element={<Job360/>}/></Routes>
+      </MemoryRouter>
+    </SessionContext.Provider>,
   )
 }
 
@@ -86,5 +90,36 @@ describe('Job 360', () => {
     fetchMock.mockImplementation(async () => jsonResponse({detail: 'Job not found'}, 404))
     renderJob()
     expect(await screen.findByText('Job not found')).toBeTruthy()
+  })
+
+  it('hides every change for a read-only user', async () => {
+    const user = userEvent.setup()
+    renderJob(viewer)
+    await screen.findByText('Job information')
+    for (const tab of ['Operations', 'Documents', 'Finance']) {
+      await user.click(screen.getByRole('button', {name: tab}))
+      expect(screen.queryByRole('button', {name: /^(Add|Edit|Delete|Void|Upload|Issue|Record)/})).toBeNull()
+    }
+    expect(screen.queryByRole('button', {name: 'Clean exact duplicates'})).toBeNull()
+  })
+
+  it('lets ops operate but not touch finance', async () => {
+    const user = userEvent.setup()
+    renderJob(ops)
+    await screen.findByText('Job information')
+    await user.click(screen.getByRole('button', {name: 'Operations'}))
+    expect(screen.getByRole('button', {name: 'Add shipment'})).toBeTruthy()
+    await user.click(screen.getByRole('button', {name: 'Finance'}))
+    expect(screen.queryByRole('button', {name: 'Add revenue'})).toBeNull()
+    expect(screen.queryByRole('button', {name: 'Record payment'})).toBeNull()
+  })
+
+  it('never offers to delete financial records', async () => {
+    const user = userEvent.setup()
+    renderJob(admin)
+    await screen.findByText('Job information')
+    await user.click(screen.getByRole('button', {name: 'Finance'}))
+    expect(screen.queryByRole('button', {name: 'Delete'})).toBeNull()
+    expect(screen.getAllByRole('button', {name: 'Void'}).length).toBeGreaterThan(0)
   })
 })
