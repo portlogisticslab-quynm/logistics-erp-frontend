@@ -1,5 +1,19 @@
 # Changelog
 
+## V1.0.0-alpha.14 — Phase 1, step 7: Vietnamese interface and real forms
+
+- The interface is in Vietnamese by default, with a VI/EN switch in the header and on the sign-in page; the choice is
+  remembered. Statuses (DRAFT, IN_TRANSIT...) and the usual API error messages are shown in Vietnamese too.
+- Vietnamese formats: amounts 1.234.567,5, percentages 20,00%, dates 05/12/2026 and 05/12/2026 14:30.
+- No more browser prompt()/confirm(): editing a shipment, booking, B/L, cargo, container, milestone, document,
+  revenue or cost opens one form with all its fields; only changed fields are sent. Voiding, deleting and cleaning
+  duplicates ask in an in-page dialog; recording a payment asks for the amount and a reference in one form.
+- Statuses of shipments, bookings, containers, B/L, milestones and documents are picked from fixed lists, and the
+  Operations page can filter shipments, containers and B/L by status.
+- Job 360 KPIs show the Job currency instead of "$".
+- Texts are written in English in the code and translated in `src/i18n.vi.ts`; a test fails when a text has no
+  Vietnamese entry or a translation loses a `{placeholder}`. 9 new tests (47 in total). Works with backend alpha.13.
+
 ## V1.0.0-alpha.13 — Phase 1, step 6: document storage on R2
 
 - Downloads use a short-lived link from the API (`.../download-link`): straight from Cloudflare R2 in production, or

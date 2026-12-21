@@ -8,5 +8,5 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   plugins: [react()],
   define: {__APP_VERSION__: JSON.stringify(pkg.version)},
-  test: {environment: 'jsdom', restoreMocks: true},
+  test: {environment: 'jsdom', restoreMocks: true, setupFiles: ['./src/test/setup.ts']},
 })

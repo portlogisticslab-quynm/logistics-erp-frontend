@@ -1,3 +1,4 @@
+import {t} from './i18n'
 import type {LoginResponse, User} from './types'
 
 export const BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1'
@@ -19,10 +20,11 @@ export function getStoredUser(): User | null {
 export function storeUser(u: User) { localStorage.setItem('user', JSON.stringify(u)) }
 
 async function fail(r: Response): Promise<never> {
-  let msg = 'Request failed'
+  let msg = t('Request failed')
   try {
     const j = await r.json()
-    msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail ?? j)
+    // Known API messages are shown in the user's language (src/i18n.vi.ts); others as the API wrote them.
+    msg = typeof j.detail === 'string' ? t(j.detail) : JSON.stringify(j.detail ?? j)
   } catch { /* keep default message */ }
   throw new Error(msg)
 }

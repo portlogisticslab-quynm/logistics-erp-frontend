@@ -2,6 +2,7 @@ import {FormEvent, useState} from 'react'
 import {Link, useSearchParams} from 'react-router-dom'
 import {api} from '../api'
 import {errorMessage} from '../format'
+import {t} from '../i18n'
 
 const MIN_LENGTH = 10
 
@@ -18,8 +19,8 @@ export default function ResetPassword() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
-    if (next.length < MIN_LENGTH) return setError(`The password needs at least ${MIN_LENGTH} characters.`)
-    if (next !== confirm) return setError('The two passwords do not match.')
+    if (next.length < MIN_LENGTH) return setError(t('The password needs at least {n} characters.', {n: MIN_LENGTH}))
+    if (next !== confirm) return setError(t('The two passwords do not match.'))
     setBusy(true)
     try {
       const r = await api<{email: string}>('/auth/reset-password', {method: 'POST', body: JSON.stringify({token, new_password: next})})
@@ -34,18 +35,18 @@ export default function ResetPassword() {
   return <div className="login">
     <form onSubmit={submit}>
       <div className="logoBox">OSE</div>
-      <h2>Set a new password</h2>
+      <h2>{t('Set a new password')}</h2>
       {doneFor
-        ? <div className="success" role="status">Password set for {doneFor}. You can sign in now.</div>
+        ? <div className="success" role="status">{t('Password set for {email}. You can sign in now.', {email: doneFor})}</div>
         : !token
-          ? <div className="error">This link is incomplete. Ask for a new one.</div>
+          ? <div className="error">{t('This link is incomplete. Ask for a new one.')}</div>
           : <>
             {error && <div className="error">{error}</div>}
-            <label>New password<input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} required/></label>
-            <label>Repeat new password<input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} required/></label>
-            <button disabled={busy}>{busy ? 'Saving...' : 'Set password'}</button>
+            <label>{t('New password')}<input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} required/></label>
+            <label>{t('Repeat new password')}<input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} required/></label>
+            <button disabled={busy}>{busy ? t('Saving...') : t('Set password')}</button>
           </>}
-      <Link to="/login">Go to sign in</Link>
+      <Link to="/login">{t('Go to sign in')}</Link>
     </form>
   </div>
 }
