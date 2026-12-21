@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.0.0-alpha.15 — Phase 1, step 8: web server headers for staging
+
+- nginx sent no security headers at all: a location with its own `add_header` drops the server-level ones. Every
+  response now carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a Content Security Policy
+  (scripts only from the site itself, API calls over HTTPS); the nginx version is no longer shown.
+- The staging stack (backend `deploy/staging`) builds this image and serves it at https://logistics-staging.ose.vn.
+
 ## V1.0.0-alpha.14 — Phase 1, step 7: Vietnamese interface and real forms
 
 - The interface is in Vietnamese by default, with a VI/EN switch in the header and on the sign-in page; the choice is
