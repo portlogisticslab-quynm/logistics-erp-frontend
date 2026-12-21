@@ -58,6 +58,7 @@ src/
   format.ts          định dạng tiền, ngày
   list.tsx           danh sách phân trang: tìm kiếm, bộ lọc, sắp xếp, chuyển trang (giữ trên thanh địa chỉ)
   masterData.tsx     danh mục dùng chung cho form
+  uploads.ts         quy định file chứng từ (loại file, dung lượng), khớp với backend
   pages/             Dashboard, Customers, Quotations, Jobs, Operations, Master data, Users, Settings, Login
   pages/job360/      Job 360: useJob360 (trạng thái + thao tác) và từng tab
   test/              kiểm thử

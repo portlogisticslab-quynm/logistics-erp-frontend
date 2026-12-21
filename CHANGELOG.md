@@ -1,5 +1,13 @@
 # Changelog
 
+## V1.0.0-alpha.13 — Phase 1, step 6: document storage on R2
+
+- Downloads use a short-lived link from the API (`.../download-link`): straight from Cloudflare R2 in production, or
+  a signed API address with local storage. The browser downloads the file itself instead of holding it in memory.
+- The upload form only offers accepted types (PDF, images, Excel, Word, TXT) and refuses wrong types, empty files
+  and files over 20 MB before uploading.
+- 4 new tests (38 in total). Needs backend alpha.13.
+
 ## V1.0.0-alpha.12 — Phase 1, step 5: search, filters and pagination
 
 - Customers, Quotations and Jobs search, filter, sort and page on the server (25 rows a page). Search waits until
