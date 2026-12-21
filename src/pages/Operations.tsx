@@ -30,7 +30,7 @@ function Shipments() {
       <TableStatus loading={list.loading} count={list.rows.length} columns={7} empty="No shipments match"/>
       {list.rows.map(r => <div className="tr" key={r.id}>
         <span><b>{r.shipment_number}</b></span>
-        <span>{jobLink(r)}<small className="muted"> {r.customer_name}</small></span>
+        <span>{jobLink(r)}<small className="muted">{r.customer_name}</small></span>
         <span>{r.origin} → {r.destination}</span>
         <span>{r.carrier || '—'}</span>
         <span>{r.etd || '—'}</span>
