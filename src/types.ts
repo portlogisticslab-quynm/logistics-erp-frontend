@@ -15,7 +15,8 @@ export interface User {
 export interface ManagedUser {
   id: number; email: string; full_name: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string
 }
-export interface LoginResponse {access_token: string; token_type: string; user: User}
+export interface LoginResponse {access_token: string; token_type: string; expires_in: number; user: User}
+export interface LoginEvent {id: number; email: string; ip: string | null; success: boolean; reason: string; created_at: string}
 
 export interface Customer {
   id: number; code: string; name: string; email: string | null; phone: string | null

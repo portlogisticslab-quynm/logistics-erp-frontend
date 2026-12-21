@@ -1,7 +1,9 @@
-import type {User} from './types'
+import type {LoginResponse, User} from './types'
 
 export const BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1'
 
+// The short-lived access token (15 min) is kept here; the long-lived refresh token is an HttpOnly cookie the
+// browser sends only to /auth on the API, so page scripts can never read it.
 export function getToken() { return localStorage.getItem('token') || '' }
 export function setToken(t: string) { localStorage.setItem('token', t) }
 export function logout() { localStorage.removeItem('token'); localStorage.removeItem('user') }
@@ -32,30 +34,60 @@ function authHeaders(extra: Record<string, string> = {}) {
   return headers
 }
 
-function handleUnauthorized(r: Response) {
-  if (r.status === 401) {
-    logout()
-    if (location.pathname !== '/login') location.href = '/login'
+// Public auth endpoints: a 401 there is an answer (e.g. wrong password), not an expired session.
+const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password']
+
+let refreshing: Promise<boolean> | null = null
+
+/** Get a new access token from the refresh cookie. Concurrent callers share one request. */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      const r = await fetch(`${BASE}/auth/refresh`, {method: 'POST', credentials: 'include'})
+      if (!r.ok) return false
+      const data = await r.json() as LoginResponse
+      setToken(data.access_token)
+      storeUser(data.user)
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
+function endSession() {
+  logout()
+  if (location.pathname !== '/login') location.href = '/login'
+}
+
+/** fetch with the access token; on 401 refresh the session once and retry. */
+async function send(path: string, init: RequestInit, extraHeaders: Record<string, string> = {}): Promise<Response> {
+  const go = () => fetch(`${BASE}${path}`, {...init, credentials: 'include', headers: authHeaders({...extraHeaders, ...(init.headers as Record<string, string> || {})})})
+  let r = await go()
+  if (r.status === 401 && !NO_REFRESH.includes(path)) {
+    if (await refreshSession()) r = await go()
+    if (r.status === 401) endSession()
   }
+  return r
 }
 
 export async function api<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = authHeaders({'Content-Type': 'application/json', ...(options.headers as Record<string, string> || {})})
-  const r = await fetch(`${BASE}${path}`, {...options, headers})
-  handleUnauthorized(r)
+  const r = await send(path, options, {'Content-Type': 'application/json'})
   if (!r.ok) await fail(r)
   return (r.status === 204 ? null : await r.json()) as T
 }
 
 export async function uploadApi<T = unknown>(path: string, formData: FormData): Promise<T> {
-  const r = await fetch(`${BASE}${path}`, {method: 'POST', headers: authHeaders(), body: formData})
-  handleUnauthorized(r)
+  const r = await send(path, {method: 'POST', body: formData})
   if (!r.ok) await fail(r)
   return r.json() as Promise<T>
 }
 
 export async function downloadApi(path: string, filename: string) {
-  const r = await fetch(`${BASE}${path}`, {headers: authHeaders()})
+  const r = await send(path, {})
   if (!r.ok) await fail(r)
   const url = URL.createObjectURL(await r.blob())
   const a = document.createElement('a')
@@ -65,4 +97,13 @@ export async function downloadApi(path: string, filename: string) {
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+
+/** Sign out: revoke the refresh cookie on the server, then forget the local session. */
+export async function signOut() {
+  try {
+    await fetch(`${BASE}/auth/logout`, {method: 'POST', credentials: 'include'})
+  } catch { /* offline: the local session is cleared anyway */ }
+  logout()
+  location.href = '/login'
 }

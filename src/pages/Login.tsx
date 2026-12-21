@@ -1,4 +1,5 @@
 import {FormEvent, useState} from 'react'
+import {Link} from 'react-router-dom'
 import {api, setToken, storeUser} from '../api'
 import {errorMessage} from '../format'
 import type {LoginResponse} from '../types'
@@ -30,6 +31,7 @@ export default function Login() {
       <label>Email<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required/></label>
       <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/></label>
       <button>Sign in</button>
+      <Link to="/forgot-password">Forgot password?</Link>
       {import.meta.env.DEV && <small>Development: demo account is in the backend .env (DEMO_ADMIN_EMAIL / DEMO_ADMIN_PASSWORD)</small>}
     </form>
   </div>

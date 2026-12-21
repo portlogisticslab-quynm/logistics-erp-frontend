@@ -1,15 +1,17 @@
 import {useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {BriefcaseBusiness, FileText, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Users} from 'lucide-react'
-import {api, getStoredUser, getToken, logout, storeUser} from './api'
+import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import ChangePassword from './pages/ChangePassword'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
+import ForgotPassword from './pages/ForgotPassword'
 import Job360 from './pages/job360/Job360'
 import Jobs from './pages/Jobs'
 import Login from './pages/Login'
 import Quotations from './pages/Quotations'
+import ResetPassword from './pages/ResetPassword'
 import UsersPage from './pages/Users'
 import type {User} from './types'
 
@@ -38,8 +40,11 @@ function Shell() {
   const loc = useLocation()
   const session = useCurrentUser()
   const {user} = session
-  if (!getToken() && loc.pathname !== '/login') return <Navigate to="/login" replace/>
+  // Pages reachable without signing in.
   if (loc.pathname === '/login') return <Login/>
+  if (loc.pathname === '/forgot-password') return <ForgotPassword/>
+  if (loc.pathname === '/reset-password') return <ResetPassword/>
+  if (!getToken()) return <Navigate to="/login" replace/>
   const canManageUsers = !!user?.permissions?.includes('user.manage')
   return <SessionContext.Provider value={session}>
     <div className="app">
@@ -50,7 +55,7 @@ function Shell() {
           {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>Users</NavLink>}
           <NavLink to="/account/password"><KeyRound size={18}/>Change password</NavLink>
         </>}
-        <button className="logout" onClick={() => { logout(); location.href = '/login' }}><LogOut size={18}/>Logout</button>
+        <button className="logout" onClick={() => void signOut()}><LogOut size={18}/>Logout</button>
       </aside>
       <main>
         <header>
