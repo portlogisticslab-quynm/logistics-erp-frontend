@@ -86,17 +86,19 @@ export async function uploadApi<T = unknown>(path: string, formData: FormData): 
   return r.json() as Promise<T>
 }
 
-export async function downloadApi(path: string, filename: string) {
-  const r = await send(path, {})
-  if (!r.ok) await fail(r)
-  const url = URL.createObjectURL(await r.blob())
+/**
+ * Download a file through a short-lived link from the API (`.../download-link`). With R2 the link goes straight to
+ * the bucket; with local storage it is a signed `/api/v1/files/...` address on the API. Either way the browser
+ * downloads it directly, so large files are not held in page memory.
+ */
+export async function downloadViaLink(linkPath: string) {
+  const {url} = await api<{url: string; expires_in: number; file_name: string}>(linkPath)
   const a = document.createElement('a')
-  a.href = url
-  a.download = filename
+  a.href = url.startsWith('/') ? new URL(BASE).origin + url : url
+  a.rel = 'noopener'
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
 }
 
 /** Sign out: revoke the refresh cookie on the server, then forget the local session. */

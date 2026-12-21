@@ -1,5 +1,6 @@
 import {FormEvent, useCallback, useEffect, useState} from 'react'
-import {api, downloadApi, uploadApi} from '../../api'
+import {api, downloadViaLink, uploadApi} from '../../api'
+import {checkUpload} from '../../uploads'
 import {errorMessage} from '../../format'
 import type {CostItem, Invoice, Job360Data, RevenueItem, Shipment} from '../../types'
 
@@ -140,13 +141,23 @@ export function useJob360(id: string | undefined) {
     e.preventDefault()
     const form = e.currentTarget
     const fd = new FormData(form)
-    const file = fd.get('file') as File | null
+    const file = (form.elements.namedItem('file') as HTMLInputElement | null)?.files?.[0]
     if (!file?.name) { setError('Select a file first.'); return }
+    fd.set('file', file)
+    const problem = checkUpload(file)
+    if (problem) { setError(problem); return }
     const ok = await run('document', () => uploadApi(`${base}/documents/upload`, fd), 'Document uploaded successfully.')
     if (ok) form.reset()
   }
 
-  const download = (docId: number, fileName: string) => downloadApi(`${base}/documents/${docId}/download`, fileName)
+  async function download(docId: number) {
+    try {
+      setError('')
+      await downloadViaLink(`${base}/documents/${docId}/download-link`)
+    } catch (e) {
+      setError(errorMessage(e, 'Unable to download the file'))
+    }
+  }
 
   return {d, busy, loading, message, error, add, editShipment, editRevenue, editCost, editSimple, remove, voidItem, cleanup, pay, uploadDoc, download}
 }
