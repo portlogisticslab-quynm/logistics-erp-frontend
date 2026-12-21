@@ -2,7 +2,19 @@
 export type Money = string | number
 
 export interface Company {id: number; code: string; name: string}
-export interface User {id: number; email: string; full_name: string; role: string; company?: Company}
+export type Permission =
+  | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
+  | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
+  | 'finance.void' | 'invoice.void' | 'user.manage'
+export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
+export type Role = typeof ROLES[number]
+export interface User {
+  id: number; email: string; full_name: string; role: string; company?: Company
+  permissions?: Permission[]; must_change_password?: boolean
+}
+export interface ManagedUser {
+  id: number; email: string; full_name: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string
+}
 export interface LoginResponse {access_token: string; token_type: string; user: User}
 
 export interface Customer {

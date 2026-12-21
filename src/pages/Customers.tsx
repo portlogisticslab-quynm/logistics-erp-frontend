@@ -1,5 +1,6 @@
 import {FormEvent, useEffect, useState} from 'react'
 import {api} from '../api'
+import {useCan} from '../auth'
 import {errorMessage} from '../format'
 import type {Customer} from '../types'
 
@@ -10,6 +11,7 @@ export default function Customers(){
   const [email,setEmail]=useState('')
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
+  const canEdit = useCan()('customer.edit')
 
   async function load(){
     try{
@@ -54,12 +56,12 @@ export default function Customers(){
 
     {error && <div className="error">{error}</div>}
 
-    <form className="inlineForm" onSubmit={submit}>
+    {canEdit && <form className="inlineForm" onSubmit={submit}>
       <input placeholder="Code" value={code} onChange={e=>setCode(e.target.value)} required/>
       <input placeholder="Customer name" value={name} onChange={e=>setName(e.target.value)} required/>
       <input placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)}/>
       <button>Add customer</button>
-    </form>
+    </form>}
 
     <div className="table">
       <div className="tr th"><span>Code</span><span>Name</span><span>Email</span></div>

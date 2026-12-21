@@ -1,5 +1,6 @@
 import {FormEvent, useCallback, useEffect, useState} from 'react'
 import {api} from '../api'
+import {useCan} from '../auth'
 import {errorMessage} from '../format'
 import type {Customer, Quotation} from '../types'
 
@@ -11,6 +12,7 @@ export default function Quotations() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [f, setF] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
+  const can = useCan()
   const set = (key: keyof typeof EMPTY_FORM) => (e: {target: {value: string}}) => setF({...f, [key]: e.target.value})
 
   const load = useCallback(async () => {
@@ -65,7 +67,7 @@ export default function Quotations() {
       </div>
     </div>
     {error && <div className="error">{error}</div>}
-    <form className="gridForm" onSubmit={submit}>
+    {can('quotation.edit') && <form className="gridForm" onSubmit={submit}>
       <input placeholder="Quote number" value={f.quote_number} onChange={set('quote_number')} required/>
       <select value={f.customer_id} onChange={set('customer_id')} required>
         <option value="">Customer</option>
@@ -77,7 +79,7 @@ export default function Quotations() {
       <input type="number" placeholder="Expected revenue" value={f.expected_revenue} onChange={set('expected_revenue')}/>
       <input type="number" placeholder="Expected cost" value={f.expected_cost} onChange={set('expected_cost')}/>
       <button>Create quotation</button>
-    </form>
+    </form>}
     <div className="table qtable">
       <div className="tr th"><span>No.</span><span>Route</span><span>Mode</span><span>Expected GP</span><span>Status</span><span>Actions</span></div>
       {rows.map(r => <div className="tr" key={r.id}>
@@ -87,8 +89,8 @@ export default function Quotations() {
         <span>${(Number(r.expected_revenue) - Number(r.expected_cost)).toLocaleString()}</span>
         <span><i className={`status ${r.status.toLowerCase()}`}>{r.status}</i></span>
         <span className="actions">
-          {r.status === 'DRAFT' && <button onClick={() => void approve(r.id)}>Approve</button>}
-          {r.status === 'APPROVED' && <button onClick={() => void convert(r.id)}>Convert to Job</button>}
+          {r.status === 'DRAFT' && can('quotation.approve') && <button onClick={() => void approve(r.id)}>Approve</button>}
+          {r.status === 'APPROVED' && can('quotation.convert') && <button onClick={() => void convert(r.id)}>Convert to Job</button>}
         </span>
       </div>)}
     </div>

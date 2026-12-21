@@ -1,4 +1,4 @@
-import type {Job360Data} from '../types'
+import type {Job360Data, Permission, User} from '../types'
 
 export const job360: Job360Data = {
   job: {
@@ -33,3 +33,17 @@ export const job360: Job360Data = {
 export function jsonResponse(body: unknown, status = 200) {
   return new Response(status === 204 ? null : JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}})
 }
+
+export const ALL_PERMISSIONS: Permission[] = [
+  'dashboard.view', 'customer.view', 'customer.edit', 'quotation.view', 'quotation.edit', 'quotation.approve',
+  'quotation.convert', 'job.view', 'job.view_all', 'operations.edit', 'document.edit', 'finance.edit', 'finance.void',
+  'invoice.void', 'user.manage',
+]
+const READ: Permission[] = ['dashboard.view', 'customer.view', 'quotation.view', 'job.view', 'job.view_all']
+
+export function makeUser(role: string, permissions: Permission[], extra: Partial<User> = {}): User {
+  return {id: 1, email: `${role}@ose.vn`, full_name: `${role} user`, role, permissions, company: {id: 1, code: 'OSE', name: 'Công ty OSE Việt Nam'}, ...extra}
+}
+export const admin = makeUser('admin', ALL_PERMISSIONS)
+export const viewer = makeUser('viewer', READ)
+export const ops = makeUser('ops', [...READ, 'operations.edit', 'document.edit'])

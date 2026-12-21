@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.0.0-alpha.9 — Phase 1, step 2: users and roles
+
+- Buttons and forms follow the signed-in user's permissions (from `/auth/me`): read-only users see no edit controls,
+  ops cannot touch finance, sales cannot approve quotations, and so on. The backend enforces the same rules.
+- Financial records (revenue, cost, invoices) can only be voided; the Delete buttons are gone.
+- New **Users** page for admins: add a user (temporary password shown once, or set by the admin), change role,
+  lock/unlock, reset password. An admin cannot change their own role or lock themselves.
+- New **Change password** page; users with a temporary password must change it before using the app.
+- 7 new tests (17 in total). Needs backend alpha.9.
+
 ## V1.0.0-alpha.8 — Phase 1, step 1: multi-tenant
 
 - Header shows the signed-in user's company (from login, refreshed from `GET /auth/me`) and the user name and role,
