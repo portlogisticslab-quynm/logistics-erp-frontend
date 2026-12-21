@@ -5,3 +5,4 @@
 @media(max-width:900px){.overviewGrid{grid-template-columns:1fr}.jobHero{flex-direction:column;gap:14px}.milestoneForm{grid-template-columns:1fr}.record,.compactRow,.financeToolbar{align-items:flex-start;flex-direction:column}.invoiceTable .tr{grid-template-columns:1fr}.formRow{grid-template-columns:1fr}}.who{margin-left:auto;font-size:13px;color:#687790}
 .usertable .tr{grid-template-columns:1.2fr 1.6fr 1fr 1fr 1.6fr}.narrowForm{max-width:420px}.narrowForm label{display:flex;flex-direction:column;gap:6px}
 @media(max-width:900px){.usertable .tr{grid-template-columns:1fr}}
+.logtable .tr{grid-template-columns:1.2fr 1.6fr 1fr 1fr}.logtable .tr.failed span:last-child{color:#9a2530}.login form a{display:block;text-align:center;margin-top:8px;color:#263ee4}

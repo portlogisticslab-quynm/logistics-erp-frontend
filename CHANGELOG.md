@@ -1,5 +1,16 @@
 # Changelog
 
+## V1.0.0-alpha.10 — Phase 1, step 3: safer sign-in
+
+- Sessions renew themselves: when the 15-minute access token expires, the app gets a new one from the HttpOnly
+  refresh cookie and retries the request once (one shared refresh for parallel requests). Every API call is sent with
+  `credentials: 'include'`, so the frontend and API must be on the same site and listed in the API's `CORS_ORIGINS`.
+- Logout also ends the session on the server.
+- "Forgot password?" on the sign-in page, and a page to set a new password from the e-mailed link
+  (`/reset-password?token=...`), also used by invitations.
+- Users page: invite by e-mail (default) or hand over a password; sign-in log (time, e-mail, IP, result).
+- 8 new tests (25 in total). Needs backend alpha.10.
+
 ## V1.0.0-alpha.9 — Phase 1, step 2: users and roles
 
 - Buttons and forms follow the signed-in user's permissions (from `/auth/me`): read-only users see no edit controls,

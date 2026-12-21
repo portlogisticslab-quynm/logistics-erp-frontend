@@ -52,10 +52,32 @@ describe('users and passwords', () => {
     expect(screen.getByText('Admin (you)')).toBeTruthy()
     await user.type(screen.getByPlaceholderText('Email'), 'new@ose.vn')
     await user.type(screen.getByPlaceholderText('Full name'), 'New')
+    await user.click(screen.getByLabelText('Send invitation e-mail'))  // off: admin hands over a password
     await user.click(screen.getByRole('button', {name: 'Add user'}))
     expect(await screen.findByText(/Temporary password: Temp-Pass-123/)).toBeTruthy()
     const post = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/users') && init?.method === 'POST')!
-    expect(JSON.parse(post[1].body as string)).toEqual({email: 'new@ose.vn', full_name: 'New', role: 'ops', password: null})
+    expect(JSON.parse(post[1].body as string)).toEqual({email: 'new@ose.vn', full_name: 'New', role: 'ops', password: null, send_invite: false})
+  })
+
+  it('invites by e-mail by default and shows the sign-in log', async () => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/auth/me')) return jsonResponse(me)
+      if (url.endsWith('/login-events')) return jsonResponse([{id: 1, email: 'ops@ose.vn', ip: '1.2.3.4', success: false, reason: 'bad_password', created_at: '2026-12-21T01:00:00Z'}])
+      if (url.endsWith('/users') && init?.method === 'POST') return jsonResponse({...people[1], id: 3, email: 'new@ose.vn', invitation_sent: true}, 201)
+      if (url.endsWith('/users')) return jsonResponse(people)
+      return jsonResponse([])
+    })
+    const user = userEvent.setup()
+    renderAt('/users')
+    expect(await screen.findByText('Wrong password')).toBeTruthy()
+    expect(screen.getByText('1.2.3.4')).toBeTruthy()
+    expect(screen.queryByPlaceholderText('Password (empty: generate)')).toBeNull()
+    await user.type(screen.getByPlaceholderText('Email'), 'new@ose.vn')
+    await user.type(screen.getByPlaceholderText('Full name'), 'New')
+    await user.click(screen.getByRole('button', {name: 'Add user'}))
+    expect(await screen.findByText(/invitation e-mail .* was sent/)).toBeTruthy()
+    const post = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/users') && init?.method === 'POST')!
+    expect(JSON.parse(post[1].body as string).send_invite).toBe(true)
   })
 
   it('locks another user but never yourself', async () => {

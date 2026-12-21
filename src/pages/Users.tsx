@@ -3,7 +3,8 @@ import {api} from '../api'
 import {useSession} from '../auth'
 import {errorMessage} from '../format'
 import {ROLES} from '../types'
-import type {ManagedUser} from '../types'
+import type {LoginEvent, ManagedUser} from '../types'
+import {dateTime} from '../format'
 
 const ROLE_HELP: Record<string, string> = {
   admin: 'Everything, including users',
@@ -13,11 +14,12 @@ const ROLE_HELP: Record<string, string> = {
   accounting: 'Revenue, cost, invoices, payments',
   viewer: 'Read only',
 }
-const EMPTY = {email: '', full_name: '', role: 'ops', password: ''}
+const EMPTY = {email: '', full_name: '', role: 'ops', password: '', send_invite: true}
 
 export default function UsersPage() {
   const {user: me} = useSession()
   const [rows, setRows] = useState<ManagedUser[]>([])
+  const [events, setEvents] = useState<LoginEvent[]>([])
   const [f, setF] = useState(EMPTY)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -25,7 +27,9 @@ export default function UsersPage() {
 
   const load = useCallback(async () => {
     try {
-      setRows(await api<ManagedUser[]>('/users'))
+      const [users, log] = await Promise.all([api<ManagedUser[]>('/users'), api<LoginEvent[]>('/users/login-events')])
+      setRows(users)
+      setEvents(log)
     } catch (e) {
       setError(errorMessage(e, 'Unable to load users'))
     }
@@ -50,9 +54,11 @@ export default function UsersPage() {
   function invite(e: FormEvent) {
     e.preventDefault()
     void run('invite', async () => {
-      const body = {email: f.email, full_name: f.full_name, role: f.role, password: f.password || null}
-      const u = await api<ManagedUser & {temporary_password?: string}>('/users', {method: 'POST', body: JSON.stringify(body)})
+      const body = {email: f.email, full_name: f.full_name, role: f.role, password: f.send_invite ? null : f.password || null, send_invite: f.send_invite}
+      const u = await api<ManagedUser & {temporary_password?: string; invitation_sent?: boolean}>('/users', {method: 'POST', body: JSON.stringify(body)})
       setF(EMPTY)
+      if (u.invitation_sent === true) return `${u.email} created. An invitation e-mail with a link to set a password was sent (valid 72 hours).`
+      if (u.invitation_sent === false) throw new Error(`${u.email} was created but the invitation e-mail could not be sent. Use Reset password to give a temporary password.`)
       return u.temporary_password
         ? `${u.email} created. Temporary password: ${u.temporary_password} (shown once; the user must change it at first sign-in).`
         : `${u.email} created. The user must change the password at first sign-in.`
@@ -83,7 +89,8 @@ export default function UsersPage() {
       <select aria-label="Role" value={f.role} onChange={e => setF({...f, role: e.target.value})}>
         {ROLES.map(r => <option key={r} value={r}>{r} - {ROLE_HELP[r]}</option>)}
       </select>
-      <input type="password" autoComplete="new-password" placeholder="Password (empty: generate)" minLength={10} value={f.password} onChange={e => setF({...f, password: e.target.value})}/>
+      <label className="check"><input type="checkbox" checked={f.send_invite} onChange={e => setF({...f, send_invite: e.target.checked})}/> Send invitation e-mail</label>
+      {!f.send_invite && <input type="password" autoComplete="new-password" placeholder="Password (empty: generate)" minLength={10} value={f.password} onChange={e => setF({...f, password: e.target.value})}/>}
       <button disabled={!!busy}>{busy === 'invite' ? 'Creating...' : 'Add user'}</button>
     </form>
 
@@ -107,5 +114,17 @@ export default function UsersPage() {
         </div>
       })}
     </div>
+
+    <section>
+      <h3>Sign-in log</h3>
+      <div className="table logtable">
+        <div className="tr th"><span>Time</span><span>Email</span><span>IP</span><span>Result</span></div>
+        {events.length === 0 && <div className="tr"><span>No sign-ins yet</span></div>}
+        {events.map(e => <div className={`tr ${e.success ? '' : 'failed'}`} key={e.id}>
+          <span>{dateTime(e.created_at)}</span><span>{e.email}</span><span>{e.ip || '—'}</span>
+          <span>{e.success ? 'Signed in' : e.reason === 'locked' ? 'Blocked (locked)' : e.reason === 'disabled' ? 'Account locked' : 'Wrong password'}</span>
+        </div>)}
+      </div>
+    </section>
   </>
 }
