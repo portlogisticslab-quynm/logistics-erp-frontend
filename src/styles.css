@@ -6,3 +6,4 @@
 .usertable .tr{grid-template-columns:1.2fr 1.6fr 1fr 1fr 1.6fr}.narrowForm{max-width:420px}.narrowForm label{display:flex;flex-direction:column;gap:6px}
 @media(max-width:900px){.usertable .tr{grid-template-columns:1fr}}
 .logtable .tr{grid-template-columns:1.2fr 1.6fr 1fr 1fr}.logtable .tr.failed span:last-child{color:#9a2530}.login form a{display:block;text-align:center;margin-top:8px;color:#263ee4}
+.mastertable .tr{grid-template-columns:.8fr 2fr .8fr .6fr 1fr}.settingsForm{max-width:620px}.settingsForm label{display:flex;flex-direction:column;gap:6px}.settingsForm small{color:#687790;font-weight:400}.hint{color:#687790;font-size:13px;margin:0}

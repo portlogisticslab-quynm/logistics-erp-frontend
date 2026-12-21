@@ -19,7 +19,7 @@ function requestFor(kind: AddKind, x: Fields): {path: string; body: Record<strin
     case 'milestone': return {path: 'milestones', body: {event_code: x.event_code, location: optional(x.location), planned_at: optional(x.planned_at), actual_at: optional(x.actual_at), status: x.status || 'PLANNED', notes: optional(x.notes)}}
     case 'revenue': return {path: 'revenue-items', body: {charge_code: x.charge_code, description: optional(x.description), amount: Number(x.amount), currency: x.currency}}
     case 'cost': return {path: 'cost-items', body: {charge_code: x.charge_code, supplier: optional(x.supplier), description: optional(x.description), amount: Number(x.amount), currency: x.currency}}
-    case 'invoice': return {path: 'invoices', body: {invoice_number: x.invoice_number, amount: Number(x.amount), currency: x.currency, due_date: optional(x.due_date)}}
+    case 'invoice': return {path: 'invoices', body: {invoice_number: optional(x.invoice_number), amount: Number(x.amount), currency: x.currency, due_date: optional(x.due_date)}}
   }
 }
 

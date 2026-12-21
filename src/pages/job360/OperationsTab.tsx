@@ -1,5 +1,6 @@
 import {useCan} from '../../auth'
 import {dateTime} from '../../format'
+import {MasterDatalist, MasterSelect, useMasterData} from '../../masterData'
 import type {Job360Ctx} from './useJob360'
 
 const CONTAINER_TYPES = ['20GP', '40GP', '40HC', '20RF', '40RF', 'OT', 'FR', 'Tank']
@@ -10,12 +11,14 @@ const MILESTONE_STATUSES = ['PLANNED', 'COMPLETED', 'DELAYED']
 export default function OperationsTab(ctx: Job360Ctx) {
   const {d, busy, add, editShipment, editSimple, remove, voidItem} = ctx
   const edit = useCan()('operations.edit')
+  const list = useMasterData()
   return <>
     <section>
       <h3>Shipments</h3>
       {edit && <form className="inlineForm" onSubmit={e => void add('shipment', e)}>
         <input name="shipment_number" placeholder="Shipment no." required/>
-        <input name="carrier" placeholder="Carrier"/>
+        <input name="carrier" placeholder="Carrier" list="carriers"/>
+        <MasterDatalist id="carriers" items={list('carrier')}/>
         <input name="etd" type="date"/>
         <input name="eta" type="date"/>
         <button disabled={!!busy}>{busy === 'shipment' ? 'Saving...' : 'Add shipment'}</button>
@@ -37,7 +40,7 @@ export default function OperationsTab(ctx: Job360Ctx) {
         <h3>Booking</h3>
         {edit && <form className="stack" onSubmit={e => void add('booking', e)}>
           <input name="booking_number" placeholder="Booking no." required/>
-          <input name="carrier" placeholder="Carrier"/>
+          <input name="carrier" placeholder="Carrier" list="carriers"/>
           <label>Cut-off<input name="cutoff_date" type="date"/></label>
           <button disabled={!!busy}>Add booking</button>
         </form>}
@@ -98,7 +101,7 @@ export default function OperationsTab(ctx: Job360Ctx) {
         {edit && <form className="stack" onSubmit={e => void add('container', e)}>
           <input name="container_number" placeholder="Container no." required/>
           <input name="seal_number" placeholder="Seal no."/>
-          <select name="container_type" defaultValue="40HC">{CONTAINER_TYPES.map(t => <option key={t}>{t}</option>)}</select>
+          <MasterSelect name="container_type" label="Container type" items={list('container_type')} fallback={CONTAINER_TYPES} defaultValue="40HC"/>
           <button disabled={!!busy}>Add container</button>
         </form>}
         {d.containers.map(x => <div className="compactRow" key={x.id}>
