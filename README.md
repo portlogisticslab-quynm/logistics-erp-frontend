@@ -56,7 +56,9 @@ src/
   api.ts             gọi API, gắn token, xử lý 401
   types.ts           kiểu dữ liệu trả về từ API
   format.ts          định dạng tiền, ngày
-  pages/             Dashboard, Customers, Quotations, Jobs, Login
+  list.tsx           danh sách phân trang: tìm kiếm, bộ lọc, sắp xếp, chuyển trang (giữ trên thanh địa chỉ)
+  masterData.tsx     danh mục dùng chung cho form
+  pages/             Dashboard, Customers, Quotations, Jobs, Operations, Master data, Users, Settings, Login
   pages/job360/      Job 360: useJob360 (trạng thái + thao tác) và từng tab
   test/              kiểm thử
 ```

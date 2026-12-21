@@ -1,6 +1,6 @@
 import {ReactElement, useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
-import {BriefcaseBusiness, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
+import {BriefcaseBusiness, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import ChangePassword from './pages/ChangePassword'
@@ -11,6 +11,7 @@ import Job360 from './pages/job360/Job360'
 import Jobs from './pages/Jobs'
 import Login from './pages/Login'
 import MasterData from './pages/MasterData'
+import Operations from './pages/Operations'
 import Quotations from './pages/Quotations'
 import ResetPassword from './pages/ResetPassword'
 import Settings from './pages/Settings'
@@ -22,6 +23,7 @@ const LINKS = [
   ['/customers', 'Customers', Users],
   ['/quotations', 'Quotations', FileText],
   ['/jobs', 'Jobs', BriefcaseBusiness],
+  ['/operations', 'Operations', Container],
 ] as const
 
 /** Signed-in user and company: shown from the login cache at once, then refreshed from the API. */
@@ -77,6 +79,7 @@ function Shell() {
             <Route path="/quotations" element={<Quotations/>}/>
             <Route path="/jobs" element={<Jobs/>}/>
             <Route path="/jobs/:id" element={<Job360/>}/>
+            <Route path="/operations" element={<Operations/>}/>
             <Route path="/users" element={gated(canManageUsers, <UsersPage/>)}/>
             <Route path="/master-data" element={gated(canViewMaster, <MasterData/>)}/>
             <Route path="/settings" element={gated(canEditSettings, <Settings/>)}/>

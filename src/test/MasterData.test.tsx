@@ -4,7 +4,7 @@ import {MemoryRouter} from 'react-router-dom'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import App from '../App'
 import {refreshMasterData} from '../masterData'
-import {admin, jsonResponse, masterItems, ops} from './fixtures'
+import {admin, jsonResponse, masterItems, ops, page} from './fixtures'
 
 const settings = {
   company: {id: 1, code: 'OSE', name: 'Công ty OSE Việt Nam'}, branch_code: null,
@@ -33,10 +33,10 @@ describe('master data, numbering and forms', () => {
       if (url.endsWith('/master-data')) return jsonResponse(masterItems)
       if (url.endsWith('/settings') && init?.method === 'PUT') return jsonResponse({...settings, branch_code: 'HAN', preview: {...settings.preview, job: 'HAN-SEA-EXP-2026-000001'}})
       if (url.endsWith('/settings')) return jsonResponse(settings)
-      if (url.endsWith('/customers')) return jsonResponse([{id: 1, code: 'C1', name: 'Customer 1'}])
+      if (url.includes('/customers?')) return jsonResponse(page([{id: 1, code: 'C1', name: 'Customer 1'}]))
       if (url.endsWith('/quotations') && init?.method === 'POST') return jsonResponse({id: 5, quote_number: 'Q-2026-00001'}, 201)
       if (url.endsWith('/convert-to-job')) return jsonResponse({id: 42, job_number: 'OSE-SEA-EXP-2026-000001'}, 201)
-      if (url.endsWith('/quotations')) return jsonResponse([{id: 5, quote_number: 'Q-2026-00001', customer_id: 1, origin: 'VNHPH', destination: 'SGSIN', mode: 'SEA', incoterms: null, currency: 'USD', expected_revenue: '0', expected_cost: '0', status: 'APPROVED', valid_until: null, created_at: ''}])
+      if (url.includes('/quotations?')) return jsonResponse(page([{id: 5, quote_number: 'Q-2026-00001', customer_id: 1, origin: 'VNHPH', destination: 'SGSIN', mode: 'SEA', incoterms: null, currency: 'USD', expected_revenue: '0', expected_cost: '0', status: 'APPROVED', valid_until: null, created_at: ''}]))
       return jsonResponse([])
     })
     vi.stubGlobal('fetch', fetchMock)
