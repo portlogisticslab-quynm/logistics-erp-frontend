@@ -264,6 +264,21 @@ export function useJob360(id: string | undefined) {
     if (ok && made) await download((made as GeneratedDocument).id)
   }
 
+  /** Close the Job (its checklist must pass) or reopen it with a reason. Returns true when it worked. */
+  async function closeJob() {
+    const ok = await dialog.confirm(t('Close this Job?'), t('Charges, invoices and operations can no longer be changed. Payments and documents can still be added. A manager can reopen it.'), {submit: t('Close Job')})
+    return ok ? run('closing', () => send('close', 'POST'), t('Job closed.')) : false
+  }
+
+  async function reopenJob() {
+    const values = await dialog.form(t('Reopen this Job?'), [
+      {name: 'reason', label: t('Reason (kept in the Job history)'), type: 'textarea', required: true},
+    ], t('Reopen Job'))
+    const reason = values?.reason.trim() ?? ''
+    if (values && reason.length < 3) { setError(t('Write the reason (at least 3 characters).')); return false }
+    return values ? run('closing', () => send('reopen', 'POST', {reason}), t('Job reopened.')) : false
+  }
+
   async function download(docId: number) {
     try {
       setError('')
@@ -273,7 +288,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, closeJob, reopenJob, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}

@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {useParams} from 'react-router-dom'
-import {byCurrency, money, percent, vnd} from '../../format'
+import {byCurrency, dateTime, money, percent, vnd} from '../../format'
+import ClosingTab from './ClosingTab'
 import DocumentsTab from './DocumentsTab'
 import FinanceTab from './FinanceTab'
 import OperationsTab from './OperationsTab'
@@ -9,8 +10,8 @@ import TimelineTab from './TimelineTab'
 import {Job360Ctx, useJob360} from './useJob360'
 import {status, t, tk} from '../../i18n'
 
-type Tab = 'overview' | 'operations' | 'documents' | 'finance' | 'timeline'
-const TABS: [Tab, string][] = [['overview', tk('Overview')], ['operations', tk('Operations')], ['documents', tk('Documents')], ['finance', tk('Finance')], ['timeline', tk('Timeline')]]
+type Tab = 'overview' | 'operations' | 'documents' | 'finance' | 'closing' | 'timeline'
+const TABS: [Tab, string][] = [['overview', tk('Overview')], ['operations', tk('Operations')], ['documents', tk('Documents')], ['finance', tk('Finance')], ['closing', tk('Job closing')], ['timeline', tk('Timeline')]]
 
 export default function Job360() {
   const {id} = useParams()
@@ -38,8 +39,10 @@ export default function Job360() {
         <span>{t('Operational')} <b>{status(d.job.operational_status)}</b></span>
         <span>{t('Docs')} <b>{status(d.job.documentation_status)}</b></span>
         <span>{t('Financial')} <b>{status(d.job.financial_status)}</b></span>
+        {d.job.closing_status === 'CLOSED' && <span className="closedBadge">{t('Closed')}</span>}
       </div>
     </div>
+    {d.job.closing_status === 'CLOSED' && <div className="closedBanner" role="status">{t('This Job was closed on {when}: charges, invoices and operations are locked. See the Job closing tab.', {when: dateTime(d.job.closed_at)})}</div>}
     {message && <div className="success">{message}</div>}
     {error && <div className="error pageAlert">{error}</div>}
 
@@ -61,6 +64,7 @@ export default function Job360() {
     {tab === 'operations' && <OperationsTab {...ctx}/>}
     {tab === 'documents' && <DocumentsTab {...ctx}/>}
     {tab === 'finance' && <FinanceTab {...ctx}/>}
+    {tab === 'closing' && <ClosingTab {...ctx}/>}
     {tab === 'timeline' && <TimelineTab {...ctx}/>}
     {state.dialog}
   </>

@@ -28,3 +28,6 @@
 .settingsForm textarea{font:inherit;border:1px solid #d7dfeb;border-radius:9px;padding:10px}
 .reportTable .tr{grid-template-columns:2fr .6fr 1.2fr 1.2fr 1.2fr .8fr}.reportTable .tr small{display:block;color:#687790}.totalRow{font-weight:800;border-top:2px solid #1f2a3d}.exportButton{margin-left:auto}
 @media(max-width:900px){.reportTable .tr{grid-template-columns:1fr}}
+.closingPanel h3{margin:14px 0 6px}.checklist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.checklist li{padding:8px 10px;border-radius:9px;background:#f4f7fb}.checklist li.ok span{color:#1d8a4e}.checklist li.bad{background:#fdeeee}.checklist li.bad span{color:#c0392b}.checklist li.warn span{color:#b7791f}.checklist small{color:#687790}.closingPanel .actions{margin-top:14px;display:flex;gap:10px;align-items:center}.closedNote,.closedBanner{background:#eef2ff;border:1px solid #c7d2fe;color:#1e3a8a;border-radius:10px;padding:10px 12px}.closedBanner{margin-bottom:12px}.closedBadge{background:#1e3a8a;color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.settingsForm label.checkRow{flex-direction:row;align-items:center;gap:8px}.checkRow input{width:auto}
+.closingPanel{background:#fff;border:1px solid #e3e9f2;border-radius:14px;padding:16px 18px}.closingPanel button:disabled{opacity:.45;cursor:not-allowed}

@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0-alpha.24 — Job closing and e-mail reminder settings
+
+Goes with backend alpha.24 (merge both together).
+
+- **Job 360 → Closing** tab: the checklist before closing (must be done: revenue, cost, every revenue line invoiced,
+  every line with an exchange rate; worth checking: documents, supplier invoices, unpaid invoices and suppliers).
+  "Close Job" after a confirmation (admin, manager, accounting), "Reopen Job" with a reason (admin, manager).
+- A closed Job shows a badge and a banner; the API refuses changes to its charges, invoices and operations, with a
+  Vietnamese message.
+- **Settings → E-mail reminders**: on/off, days before a cut-off, days before an invoice is due.
+- 2 new tests (77 in total).
+
 ## V1.0.0-alpha.23 — Reports and Excel exports
 
 Goes with backend alpha.23 (merge both together).

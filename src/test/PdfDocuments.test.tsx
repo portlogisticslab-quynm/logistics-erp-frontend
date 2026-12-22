@@ -12,6 +12,7 @@ const settings = {
   branch_code: null,
   numbering: {job: '{BRANCH}-{SEQ6}'},
   preview: {job: 'OSE-000001'},
+  reminders: {enabled: true, cutoff_days: 2, due_days: 3},
 }
 const quotation = {
   id: 7, quote_number: 'Q-2026-00007', customer_id: 1, customer_name: 'Hai Phong Export', origin: 'VNHPH', destination: 'KRPUS',
@@ -102,10 +103,15 @@ describe('printed documents (PDF)', () => {
     const name = await screen.findByLabelText('Legal name') as HTMLInputElement
     expect(name.value).toBe('OSE Viet Nam')
     await user.type(screen.getByLabelText('Bank details'), 'Vietcombank 0011')
+    const cutoff = screen.getByLabelText('Days before the cut-off')
+    await user.clear(cutoff)
+    await user.type(cutoff, '4')
+    await user.click(screen.getByLabelText('Send e-mail reminders'))
     await user.click(screen.getByRole('button', {name: 'Save settings'}))
     await screen.findByText('Settings saved.')
     const [, init] = calls(fetchMock, '/settings', 'PUT')[0]
     expect(JSON.parse(String((init as RequestInit).body)).profile).toMatchObject({legal_name: 'OSE Viet Nam', bank_details: 'Vietcombank 0011'})
+    expect(JSON.parse(String((init as RequestInit).body)).reminders).toEqual({enabled: false, cutoff_days: 4, due_days: 3})
 
     await user.upload(screen.getByLabelText('Logo file'), new File(['png'], 'logo.png', {type: 'image/png'}))
     await user.click(screen.getByRole('button', {name: 'Upload logo'}))
