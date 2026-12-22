@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0-alpha.23 — Reports and Excel exports
+
+Goes with backend alpha.23 (merge both together).
+
+- **Reports** page (admin, manager, accounting, sales): profit in VND before VAT by Job, customer, route,
+  salesperson or month, with margin and a warning for lines without an exchange rate; volume (Jobs, containers,
+  TEU, weight, m³) by month, customer, route or mode. Filters: created from/to, mode, direction. Each Job links to
+  Job 360.
+- **Export Excel** button on Customers, Quotations, Jobs, Operations, Receivables & payables and Reports: the whole
+  list with the current search, filters and sort.
+- 2 new tests (75 in total).
+
 ## V1.0.0-alpha.22 — Documents printed as PDF, company details and logo
 
 Goes with backend alpha.22 (merge both together).

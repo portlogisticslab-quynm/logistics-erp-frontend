@@ -5,7 +5,7 @@ export interface Company {id: number; code: string; name: string}
 export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
-  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view'
+  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view' | 'report.view'
   | 'fx.edit' | 'vat.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
@@ -163,3 +163,14 @@ export interface Job360Data {
   invoices: Invoice[]; financials: Job360Financials; timeline: AuditEntry[]
   purchase_invoices?: PurchaseInvoice[]; credit?: CreditInfo
 }
+
+export interface ProfitRow {
+  key: string; label: string; jobs: number; revenue_vnd: Money; cost_vnd: Money; gross_profit_vnd: Money
+  margin_pct: Money | null; lines_without_rate: number; job_id?: number; customer_name?: string; route?: string
+}
+export interface ProfitReport { group_by: string; rows: ProfitRow[]; totals: ProfitRow }
+
+export interface VolumeRow {
+  key: string; label: string; jobs: number; containers: number; teu: Money; gross_weight_kg: Money; volume_cbm: Money
+}
+export interface VolumeReport { group_by: string; rows: VolumeRow[]; totals: VolumeRow }

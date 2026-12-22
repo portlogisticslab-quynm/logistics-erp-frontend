@@ -1,6 +1,6 @@
 import {Fragment, useCallback, useEffect, useState} from 'react'
 import {Link} from 'react-router-dom'
-import {api} from '../api'
+import {api, downloadFile} from '../api'
 import {useDialog} from '../dialog'
 import {day, errorMessage, money, vnd} from '../format'
 import type {AgeBucket, Ageing, AgedRow} from '../types'
@@ -62,6 +62,10 @@ export default function Ledger() {
         <button className={receivable ? '' : 'active'} onClick={() => { setSide('payables'); setOpen(null) }}>{t('Payables')}</button>
       </div>
       <label className="dateFilter">{t('As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} aria-label={t('As of')}/></label>
+      <button type="button" className="secondary exportButton" onClick={() => {
+        setError('')
+        downloadFile(`/ledger/${side}?format=xlsx${asOf ? `&as_of=${asOf}` : ''}`, `${side}.xlsx`).catch(e => setError(errorMessage(e, 'Unable to export the list')))
+      }}>{t('Export Excel')}</button>
     </div>
     {data && data.missing_rates > 0 && <div className="error" role="alert">{t('{n} invoice(s) have no exchange rate yet and are not in these totals.', {n: data.missing_rates})}</div>}
     {data && <div className="table ageTable">
