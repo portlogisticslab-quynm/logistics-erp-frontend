@@ -5,12 +5,13 @@ import {useCan} from '../auth'
 import {errorMessage, money} from '../format'
 import {DateFilter, FilterSelect, ListToolbar, Page, Pager, SearchBox, SortHeader, TableStatus, usePagedList} from '../list'
 import {MasterDatalist, MasterSelect, useMasterData} from '../masterData'
+import {useVatRates, vatOptions} from '../vat'
 import type {Customer, Job, QuotationRow} from '../types'
 import {DIRECTIONS, MODES} from './Jobs'
 import {status, t} from '../i18n'
 
 const STATUSES = ['DRAFT', 'APPROVED', 'WON']
-const EMPTY_FORM = {quote_number: '', customer_id: '', origin: '', destination: '', mode: 'SEA', direction: 'EXP', currency: 'USD', expected_revenue: '', expected_cost: ''}
+const EMPTY_FORM = {quote_number: '', customer_id: '', origin: '', destination: '', mode: 'SEA', direction: 'EXP', currency: 'USD', expected_revenue: '', expected_cost: '', vat_code: ''}
 
 export default function Quotations() {
   const list = usePagedList<QuotationRow>('/quotations')
@@ -19,6 +20,7 @@ export default function Quotations() {
   const [error, setError] = useState('')
   const can = useCan()
   const master = useMasterData()
+  const vatRates = useVatRates()
   const navigate = useNavigate()
   const set = (key: keyof typeof EMPTY_FORM) => (e: {target: {value: string}}) => setF({...f, [key]: e.target.value})
 
@@ -43,7 +45,7 @@ export default function Quotations() {
     void guarded(async () => {
       await api('/quotations', {
         method: 'POST',
-        body: JSON.stringify({...f, quote_number: f.quote_number.trim() || null, customer_id: Number(f.customer_id), expected_revenue: Number(f.expected_revenue || 0), expected_cost: Number(f.expected_cost || 0)}),
+        body: JSON.stringify({...f, quote_number: f.quote_number.trim() || null, customer_id: Number(f.customer_id), expected_revenue: Number(f.expected_revenue || 0), expected_cost: Number(f.expected_cost || 0), vat_code: f.vat_code || null}),
       })
       setF({...f, quote_number: ''})
       await list.reload()
@@ -82,6 +84,10 @@ export default function Quotations() {
       <select aria-label={t('Direction')} value={f.direction} onChange={set('direction')}>{DIRECTIONS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
       <MasterSelect name="currency" label={t('Currency')} items={master('currency')} fallback={['USD', 'VND']} value={f.currency} onChange={v => setF({...f, currency: v})}/>
       <input type="number" placeholder={t('Expected revenue')} aria-label={t('Expected revenue')} value={f.expected_revenue} onChange={set('expected_revenue')}/>
+      <select aria-label={t('VAT on revenue')} value={f.vat_code} onChange={e => setF({...f, vat_code: e.target.value})}>
+        <option value="">{t('VAT: not estimated')}</option>
+        {vatOptions(vatRates).map(([c, text]) => <option key={c} value={c}>{text}</option>)}
+      </select>
       <input type="number" placeholder={t('Expected cost')} aria-label={t('Expected cost')} value={f.expected_cost} onChange={set('expected_cost')}/>
       <button>{t('Create quotation')}</button>
     </form>}
@@ -107,7 +113,7 @@ export default function Quotations() {
         <span>{r.customer_name || '—'}</span>
         <span>{r.origin} → {r.destination}</span>
         <span>{status(r.mode)}</span>
-        <span>{money(Number(r.expected_revenue) - Number(r.expected_cost))} {r.currency}</span>
+        <span>{money(Number(r.expected_revenue) - Number(r.expected_cost))} {r.currency}{r.expected_vat != null && <small className="fx">{t('Revenue {net} + VAT {vat} {currency}', {net: money(r.expected_revenue), vat: money(r.expected_vat), currency: r.currency})}</small>}</span>
         <span><i className={`status ${r.status.toLowerCase()}`}>{status(r.status)}</i></span>
         <span className="actions">
           {r.status === 'DRAFT' && can('quotation.approve') && <button onClick={() => void approve(r.id)}>{t('Approve')}</button>}

@@ -6,7 +6,7 @@ export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
   | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit'
-  | 'fx.edit'
+  | 'fx.edit' | 'vat.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
 export interface User {
@@ -25,7 +25,8 @@ export interface Customer {
 }
 
 export type MasterKind = 'port' | 'carrier' | 'supplier' | 'charge_code' | 'container_type' | 'currency'
-export interface MasterItem {id: number; kind: MasterKind; code: string; name: string; category: string | null; country: string | null; is_active: boolean}
+export interface MasterItem {id: number; kind: MasterKind; code: string; name: string; category: string | null; country: string | null; is_active: boolean; vat_code?: string | null; vat_confirmed?: boolean}
+export interface VatRate {id: number; code: string; name: string; kind: 'RATE' | 'KCT' | 'KKKNT'; rate: Money; valid_from: string; valid_to: string | null; current: boolean}
 export interface CompanySettings {
   company: Company; branch_code: string | null; numbering: Record<string, string>; preview: Record<string, string>
 }
@@ -34,6 +35,7 @@ export interface Quotation {
   id: number; quote_number: string; customer_id: number; origin: string; destination: string; mode: string
   incoterms: string | null; currency: string; expected_revenue: Money; expected_cost: Money; status: string
   valid_until: string | null; direction?: string | null; created_at: string
+  vat_code?: string | null; vat_rate?: Money | null; expected_vat?: Money | null
 }
 
 export interface Job {
@@ -87,7 +89,8 @@ export interface JobDocument {
   id: number; shipment_id: number | null; document_type: string; file_name: string; mime_type: string | null
   file_size: number; status: string; notes: string | null; created_at: string
 }
-export interface RevenueItem extends Fx {id: number; charge_code: string; description: string | null; amount: Money; currency: string; status: string}
+export interface Vat {vat_code?: string | null; vat_rate?: Money | null; vat_amount?: Money | null; vat_amount_vnd?: Money | null}
+export interface RevenueItem extends Fx, Vat {id: number; charge_code: string; description: string | null; amount: Money; currency: string; status: string}
 export interface CostItem extends RevenueItem {supplier: string | null}
 export interface Invoice extends Fx {id: number; invoice_number: string; amount: Money; currency: string; status: string; due_date: string | null; paid: Money}
 export interface AuditEntry {id: number; type: string; entity_type: string; entity_id: string; action: string; created_at: string}
@@ -100,6 +103,7 @@ export interface Job360Financials {
   missing_rates: number; invoices_missing_rates: number
   expected_currency: string; expected_rate: Money | null
   expected_revenue_vnd: Money | null; expected_cost_vnd: Money | null; expected_profit_vnd: Money | null
+  revenue_vat?: Money; revenue_total?: Money; cost_vat?: Money; cost_total?: Money; no_vat_code?: number
 }
 
 export interface Job360Data {

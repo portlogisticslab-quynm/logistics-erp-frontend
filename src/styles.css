@@ -14,3 +14,5 @@
 .modalBackdrop{position:fixed;inset:0;background:#0f1e3a66;display:grid;place-items:center;z-index:50;padding:16px}.modal{background:#fff;border-radius:16px;padding:22px;width:min(460px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 80px #10213a40}.modal h3{margin:0}.modal p{margin:0;color:#51617a}.modal label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#65748b}.modal textarea{border:1px solid #d7dfeb;border-radius:9px;padding:10px;font:inherit}.modalActions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .ratesTable .tr{grid-template-columns:1fr .7fr 1fr 1fr 1.2fr}.compactRow small.fx,.compactRow small.fxMissing,.tr small.fx,.tr small.fxMissing{display:block}small.fxMissing{color:#b54708;font-weight:700}h3 small{font-weight:500;color:#687790;font-size:12px;margin-left:6px}
 @media(max-width:900px){.ratesTable .tr{grid-template-columns:1fr}}
+.vatTable .tr{grid-template-columns:1fr 2.4fr .8fr 1.6fr .8fr}.chargeVatTable .tr{grid-template-columns:.8fr 2fr .8fr 1.6fr .8fr}.tr.muted{opacity:.6}
+@media(max-width:900px){.vatTable .tr,.chargeVatTable .tr{grid-template-columns:1fr}}

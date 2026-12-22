@@ -44,8 +44,9 @@ export default function Job360() {
     {error && <div className="error pageAlert">{error}</div>}
 
     {f.missing_rates > 0 && <div className="error pageAlert" role="alert">{t('{n} line(s) have no exchange rate for their date and are not in the VND totals. Add the rate on the Exchange rates page.', {n: f.missing_rates})}</div>}
+    {(f.no_vat_code ?? 0) > 0 && <div className="error pageAlert" role="alert">{t('{n} line(s) have no VAT code. Choose one when editing the line.', {n: f.no_vat_code ?? 0})}</div>}
     <div className="cards jobKpis">
-      <div className="card"><span>{t('Actual Revenue')}</span><strong>{vnd(f.actual_revenue)}</strong><small>{byCurrency(f.revenue_by_currency) || '—'}</small><small>{t('Expected')} {expected(f.expected_revenue, f.expected_revenue_vnd)}</small></div>
+      <div className="card"><span>{t('Actual Revenue')}</span><strong>{vnd(f.actual_revenue)}</strong><small>{byCurrency(f.revenue_by_currency) || '—'}</small>{f.revenue_total != null && <small>{t('Incl. VAT')} {vnd(f.revenue_total)}</small>}<small>{t('Expected')} {expected(f.expected_revenue, f.expected_revenue_vnd)}</small></div>
       <div className="card"><span>{t('Actual Cost')}</span><strong>{vnd(f.actual_cost)}</strong><small>{byCurrency(f.cost_by_currency) || '—'}</small><small>{t('Expected')} {expected(f.expected_cost, f.expected_cost_vnd)}</small></div>
       <div className="card"><span>{t('Gross Profit')}</span><strong>{vnd(f.gross_profit)}</strong><small>{t('Expected')} {expected(f.expected_profit, f.expected_profit_vnd)}</small></div>
       <div className="card"><span>{t('Margin')}</span><strong>{percent(f.profit_margin_pct)}</strong><small>{t('AR')} {vnd(f.outstanding_ar)}</small></div>
