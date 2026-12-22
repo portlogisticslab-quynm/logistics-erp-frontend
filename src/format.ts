@@ -3,6 +3,11 @@ import type {Money} from './types'
 
 /** 1.234.567,5 in Vietnamese, 1,234,567.5 in English. */
 export const money = (v: Money | null | undefined) => Number(v || 0).toLocaleString(locale(), {maximumFractionDigits: 2})
+/** An amount in the base currency (whole đồng). */
+export const vnd = (v: Money | null | undefined) => `${Number(v || 0).toLocaleString(locale(), {maximumFractionDigits: 0})} VND`
+/** Totals per original currency, e.g. "100 USD · 2.600.000 VND". */
+export const byCurrency = (m: Record<string, Money> | undefined) =>
+  Object.entries(m || {}).map(([cur, v]) => `${money(v)} ${cur}`).join(' · ')
 
 const pad = (n: number) => String(n).padStart(2, '0')
 

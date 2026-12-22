@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
 import {api} from '../api'
-import {errorMessage, money} from '../format'
+import {errorMessage, vnd} from '../format'
 import type {DashboardSummary} from '../types'
 import {t} from '../i18n'
 
@@ -19,10 +19,10 @@ export default function Dashboard() {
     [t('Jobs'), d.jobs],
     [t('Shipments'), d.shipments],
     [t('Invoices'), d.invoices],
-    [t('Actual Revenue'), `$${money(d.actual_revenue)}`],
-    [t('Actual Cost'), `$${money(d.actual_cost)}`],
-    [t('Gross Profit'), `$${money(d.gross_profit)}`],
-    [t('Outstanding AR'), `$${money(d.outstanding_receivables)}`],
+    [t('Actual Revenue'), vnd(d.actual_revenue)],
+    [t('Actual Cost'), vnd(d.actual_cost)],
+    [t('Gross Profit'), vnd(d.gross_profit)],
+    [t('Outstanding AR'), vnd(d.outstanding_receivables)],
   ]
   return <>
     <div className="pageTitle">
@@ -31,6 +31,7 @@ export default function Dashboard() {
         <p>{t('Live data from the Job-centric operational database.')}</p>
       </div>
     </div>
+    {d.missing_rates > 0 && <div className="error" role="alert">{t('{n} line(s) have no exchange rate for their date and are not in the VND totals. Add the rate on the Exchange rates page.', {n: d.missing_rates})}</div>}
     <div className="cards">
       {cards.map(([label, value]) => <div className="card" key={label}><span>{label}</span><strong>{value}</strong></div>)}
     </div>

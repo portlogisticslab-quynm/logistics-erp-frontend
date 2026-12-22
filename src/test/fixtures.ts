@@ -17,15 +17,18 @@ export const job360: Job360Data = {
   milestones: [{id: 1, shipment_id: 1, event_code: 'DEPARTURE', location: 'Hai Phong', planned_at: '2026-12-10T08:00:00Z', actual_at: null, status: 'PLANNED', notes: null}],
   documents: [{id: 1, shipment_id: null, document_type: 'BOOKING', file_name: 'booking.pdf', mime_type: 'application/pdf', file_size: 2048, status: 'UPLOADED', notes: null, created_at: '2026-12-01T00:00:00Z'}],
   revenue_items: [
-    {id: 1, charge_code: 'OFR', description: 'Ocean freight', amount: '5000.00', currency: 'USD', status: 'ACTIVE'},
-    {id: 2, charge_code: 'THC', description: null, amount: '200.00', currency: 'USD', status: 'VOID'},
+    {id: 1, charge_code: 'OFR', description: 'Ocean freight', amount: '5000.00', currency: 'USD', status: 'ACTIVE', fx_date: '2026-12-01', fx_rate: '25000.000000', amount_vnd: '125000000', fx_locked: false},
+    {id: 2, charge_code: 'THC', description: null, amount: '200.00', currency: 'USD', status: 'VOID', fx_date: '2026-12-01', fx_rate: null, amount_vnd: null, fx_locked: false},
   ],
-  cost_items: [{id: 1, charge_code: 'OFR', supplier: 'Maersk', description: null, amount: '4000.00', currency: 'USD', status: 'ACTIVE'}],
-  invoices: [{id: 1, invoice_number: 'INV-001', amount: '5000.00', currency: 'USD', status: 'PARTIALLY_PAID', due_date: null, paid: '2000.00'}],
+  cost_items: [{id: 1, charge_code: 'OFR', supplier: 'Maersk', description: null, amount: '4000.00', currency: 'USD', status: 'ACTIVE', fx_date: '2026-12-01', fx_rate: '25000.000000', amount_vnd: '100000000', fx_locked: false}],
+  invoices: [{id: 1, invoice_number: 'INV-001', amount: '5000.00', currency: 'USD', status: 'PARTIALLY_PAID', due_date: null, paid: '2000.00', fx_date: '2026-12-01', fx_rate: '25000.000000', amount_vnd: '125000000'}],
   financials: {
-    actual_revenue: '5000.00', actual_cost: '4000.00', gross_profit: '1000.00', profit_margin_pct: '20.00',
+    actual_revenue: '125000000', actual_cost: '100000000', gross_profit: '25000000', profit_margin_pct: '20.00',
     expected_revenue: '5200.00', expected_cost: '4100.00', expected_profit: '1100.00',
-    invoiced: '5000.00', payments_received: '2000.00', outstanding_ar: '3000.00',
+    invoiced: '125000000', payments_received: '50000000', outstanding_ar: '75000000',
+    base_currency: 'VND', revenue_by_currency: {USD: '5000.00'}, cost_by_currency: {USD: '4000.00'},
+    missing_rates: 0, invoices_missing_rates: 0, expected_currency: 'USD', expected_rate: '25000.000000',
+    expected_revenue_vnd: '130000000', expected_cost_vnd: '102500000', expected_profit_vnd: '27500000',
   },
   timeline: [{id: 9, type: 'AUDIT', entity_type: 'Job', entity_id: '1', action: 'CREATE_FROM_QUOTATION', created_at: '2026-12-01T00:00:00Z'}],
 }
@@ -42,7 +45,7 @@ export function page<T>(items: T[], total = items.length, pageNo = 1, pageSize =
 export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view', 'customer.view', 'customer.edit', 'quotation.view', 'quotation.edit', 'quotation.approve',
   'quotation.convert', 'job.view', 'job.view_all', 'operations.edit', 'document.edit', 'finance.edit', 'finance.void',
-  'invoice.void', 'user.manage', 'masterdata.view', 'masterdata.edit', 'settings.edit',
+  'invoice.void', 'user.manage', 'masterdata.view', 'masterdata.edit', 'settings.edit', 'fx.edit',
 ]
 const READ: Permission[] = ['dashboard.view', 'customer.view', 'quotation.view', 'job.view', 'job.view_all', 'masterdata.view']
 

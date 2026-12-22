@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {useParams} from 'react-router-dom'
-import {money, percent} from '../../format'
+import {byCurrency, money, percent, vnd} from '../../format'
 import DocumentsTab from './DocumentsTab'
 import FinanceTab from './FinanceTab'
 import OperationsTab from './OperationsTab'
@@ -22,6 +22,9 @@ export default function Job360() {
   if (!d) return <div className="error">{error || t('Job not found.')}</div>
   const ctx: Job360Ctx = {...state, d}
   const f = d.financials
+  // Expected figures are in the Job currency; shown in VND too when that day's rate is known.
+  const expected = (v: string | number, inVnd: string | number | null) =>
+    `${money(v)} ${f.expected_currency}${inVnd != null && f.expected_currency !== 'VND' ? ` ≈ ${vnd(inVnd)}` : ''}`
 
   return <>
     <div className="jobHero">
@@ -40,11 +43,12 @@ export default function Job360() {
     {message && <div className="success">{message}</div>}
     {error && <div className="error pageAlert">{error}</div>}
 
+    {f.missing_rates > 0 && <div className="error pageAlert" role="alert">{t('{n} line(s) have no exchange rate for their date and are not in the VND totals. Add the rate on the Exchange rates page.', {n: f.missing_rates})}</div>}
     <div className="cards jobKpis">
-      <div className="card"><span>{t('Actual Revenue')}</span><strong>{money(f.actual_revenue)} {d.job.currency}</strong><small>{t('Expected')} {money(f.expected_revenue)}</small></div>
-      <div className="card"><span>{t('Actual Cost')}</span><strong>{money(f.actual_cost)} {d.job.currency}</strong><small>{t('Expected')} {money(f.expected_cost)}</small></div>
-      <div className="card"><span>{t('Gross Profit')}</span><strong>{money(f.gross_profit)} {d.job.currency}</strong><small>{t('Expected')} {money(f.expected_profit)}</small></div>
-      <div className="card"><span>{t('Margin')}</span><strong>{percent(f.profit_margin_pct)}</strong><small>{t('AR')} {money(f.outstanding_ar)}</small></div>
+      <div className="card"><span>{t('Actual Revenue')}</span><strong>{vnd(f.actual_revenue)}</strong><small>{byCurrency(f.revenue_by_currency) || '—'}</small><small>{t('Expected')} {expected(f.expected_revenue, f.expected_revenue_vnd)}</small></div>
+      <div className="card"><span>{t('Actual Cost')}</span><strong>{vnd(f.actual_cost)}</strong><small>{byCurrency(f.cost_by_currency) || '—'}</small><small>{t('Expected')} {expected(f.expected_cost, f.expected_cost_vnd)}</small></div>
+      <div className="card"><span>{t('Gross Profit')}</span><strong>{vnd(f.gross_profit)}</strong><small>{t('Expected')} {expected(f.expected_profit, f.expected_profit_vnd)}</small></div>
+      <div className="card"><span>{t('Margin')}</span><strong>{percent(f.profit_margin_pct)}</strong><small>{t('AR')} {vnd(f.outstanding_ar)}</small></div>
     </div>
 
     <div className="jobTabs">

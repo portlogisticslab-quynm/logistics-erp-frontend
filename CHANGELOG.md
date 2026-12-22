@@ -1,5 +1,19 @@
 # Changelog
 
+## V1.0.0-alpha.18 — Multi-currency: everything adds up in VND
+
+Goes with backend alpha.18 (merge both together).
+
+- Job 360 and the Dashboard show revenue, cost, profit, invoiced, received and receivables in **VND**. Charges in
+  USD, EUR… are no longer added to VND amounts; each total also lists the original currencies (e.g. 5,000 USD).
+- Each charge and invoice line shows its conversion (× 25,480 = 127,400,000 VND), "No exchange rate for <date>"
+  when that day has no rate, or "rate locked" once it is on an invoice.
+- A warning lists how many lines are missing from the VND totals because their day has no rate.
+- Expected figures from the quotation show the VND equivalent at the rate of the Job's creation day.
+- New **Exchange rates** page (menu): rates by day and currency, filters by currency and date. Accounting and admins
+  can type a rate (it wins over Vietcombank and reconverts the lines of that day) or fetch Vietcombank's rates now.
+- 5 new tests (56 in total).
+
 ## V1.0.0-alpha.16 — Staging: sign in without a password behind Cloudflare Access
 
 - The sign-in page first asks the API to sign in with the Cloudflare Access identity (`POST /auth/access-login`).
