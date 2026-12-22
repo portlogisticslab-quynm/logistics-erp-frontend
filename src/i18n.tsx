@@ -48,7 +48,7 @@ const VI_STATUS: Record<string, string> = {
   BOOKED: 'Đã đặt chỗ', DEPARTED: 'Đã khởi hành', IN_TRANSIT: 'Đang vận chuyển', ARRIVED: 'Đã đến',
   DELIVERED: 'Đã giao', CONFIRMED: 'Đã xác nhận', ASSIGNED: 'Đã cấp', GATE_IN: 'Đã hạ bãi', LOADED: 'Đã xếp lên tàu',
   DISCHARGED: 'Đã dỡ', RETURNED: 'Đã trả vỏ', SURRENDERED: 'Đã surrender', RELEASED: 'Đã phát hành B/L',
-  PLANNED: 'Kế hoạch', COMPLETED: 'Hoàn thành', DELAYED: 'Trễ', UPLOADED: 'Đã tải lên', VERIFIED: 'Đã kiểm tra',
+  PLANNED: 'Kế hoạch', COMPLETED: 'Hoàn thành', DELAYED: 'Trễ', UPLOADED: 'Đã tải lên', GENERATED: 'Tạo từ dữ liệu Job', VERIFIED: 'Đã kiểm tra',
   REJECTED: 'Bị từ chối',
   SEA: 'Đường biển', AIR: 'Hàng không', ROAD: 'Đường bộ', RAIL: 'Đường sắt', MULTIMODAL: 'Đa phương thức',
   EXP: 'Xuất', IMP: 'Nhập', DOM: 'Nội địa',

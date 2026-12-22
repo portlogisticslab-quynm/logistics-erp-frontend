@@ -1,5 +1,19 @@
 # Changelog
 
+## V1.0.0-alpha.22 — Documents printed as PDF, company details and logo
+
+Goes with backend alpha.22 (merge both together).
+
+- **Job 360 → Documents → Print from the Job data**: choose booking confirmation, arrival notice, house B/L or
+  debit note and what it is for (booking, shipment, HBL, invoice). The bilingual PDF is kept in the Job's documents
+  as a new file and downloaded right away.
+- **Finance**: "Print debit note" on each invoice and debit note.
+- **Quotations**: "PDF" downloads the quotation.
+- **Settings**: company details printed on documents (legal name, address, tax code, phone, e-mail, website, bank
+  details) and the logo (PNG or JPEG up to 2 MB, preview, remove).
+- Document status "Generated from Job data"; new document types BOOKING_CONFIRMATION, ARRIVAL_NOTICE, DEBIT_NOTE.
+- 4 new tests (73 in total).
+
 ## V1.0.0-alpha.21 — Receivables and payables, supplier invoices, credit limit
 
 Goes with backend alpha.21 (merge both together).

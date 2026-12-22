@@ -5,7 +5,7 @@ import {errorMessage, money} from '../../format'
 import {type Field, useDialog} from '../../dialog'
 import {t} from '../../i18n'
 import {SHIPMENT_STATUSES} from '../../statuses'
-import type {CostItem, Invoice, Job360Data, PurchaseInvoice, RevenueItem, Shipment} from '../../types'
+import type {CostItem, GeneratedDocument, Invoice, Job360Data, PrintTemplate, PurchaseInvoice, RevenueItem, Shipment} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 
 export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost'
@@ -255,6 +255,15 @@ export function useJob360(id: string | undefined) {
     if (ok) form.reset()
   }
 
+  /** Print a document from the Job's data: the PDF is kept in Documents and downloaded right away. */
+  async function generate(template: PrintTemplate, refId?: number | null) {
+    let made: GeneratedDocument | null = null
+    const ok = await run('generate', async () => {
+      made = await api<GeneratedDocument>(`${base}/documents/generate`, {method: 'POST', body: JSON.stringify({template, ref_id: refId ?? null})})
+    }, t('PDF created and saved in Documents.'))
+    if (ok && made) await download((made as GeneratedDocument).id)
+  }
+
   async function download(docId: number) {
     try {
       setError('')
@@ -264,7 +273,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}
