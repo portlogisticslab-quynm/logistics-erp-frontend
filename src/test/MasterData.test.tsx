@@ -8,8 +8,8 @@ import {admin, jsonResponse, masterItems, ops, page} from './fixtures'
 
 const settings = {
   company: {id: 1, code: 'OSE', name: 'Công ty OSE Việt Nam'}, branch_code: null,
-  numbering: {job: '{BRANCH}-{MODE}-{DIR}-{YYYY}-{SEQ6}', quotation: 'Q-{YYYY}-{SEQ5}', invoice: 'INV-{YYYY}-{SEQ6}'},
-  preview: {job: 'OSE-SEA-EXP-2026-000001', quotation: 'Q-2026-00001', invoice: 'INV-2026-000001'},
+  numbering: {job: '{BRANCH}-{MODE}-{DIR}-{YYYY}-{SEQ6}', quotation: 'Q-{YYYY}-{SEQ5}', invoice: 'INV-{YYYY}-{SEQ6}', debit_note: 'DN-{YYYY}-{SEQ6}', credit_note: 'CN-{YYYY}-{SEQ6}'},
+  preview: {job: 'OSE-SEA-EXP-2026-000001', quotation: 'Q-2026-00001', invoice: 'INV-2026-000001', debit_note: 'DN-2026-000001', credit_note: 'CN-2026-000001'},
 }
 
 const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>)

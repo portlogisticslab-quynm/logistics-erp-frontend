@@ -1,5 +1,20 @@
 # Changelog
 
+## V1.0.0-alpha.20 — Invoices from revenue lines, credit notes, payments in any currency
+
+Goes with backend alpha.20 (merge both together).
+
+- **Issue an invoice or debit note by ticking the revenue lines** not yet invoiced (one currency per invoice), with
+  optional number, issue date and due date. Lines on an invoice show its number and can no longer be edited or voided.
+- **Invoice table**: type and issue date, amount before VAT + VAT = total (in the invoice currency and in VND),
+  paid, credited, outstanding, and each payment (amount received, what it settled, exchange difference, reference).
+- **Credit note** dialog on each invoice: amount before VAT, reason, VAT (default: same as the invoice), date.
+- **Payment** dialog: amount and currency received, bank rate (VND per 1 unit of the invoice currency when VND is
+  received), optional settled amount, payment date and reference.
+- Finance cards: invoiced incl. VAT, credit notes, payments received, outstanding, exchange difference, not yet
+  invoiced. Settings: number templates for debit notes and credit notes.
+- 4 new tests (65 in total).
+
 ## V1.0.0-alpha.19 — VAT per charge line
 
 Goes with backend alpha.19 (merge both together).

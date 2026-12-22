@@ -8,7 +8,7 @@ import {SHIPMENT_STATUSES} from '../../statuses'
 import type {CostItem, Invoice, Job360Data, RevenueItem, Shipment} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 
-export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost' | 'invoice'
+export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost'
 type Fields = Record<string, FormDataEntryValue>
 
 const optional = (v: FormDataEntryValue | undefined) => (v === '' || v === undefined ? null : v)
@@ -25,7 +25,6 @@ function requestFor(kind: AddKind, x: Fields): {path: string; body: Record<strin
     // vat_code left out = the charge code's default VAT code
     case 'revenue': return {path: 'revenue-items', body: {charge_code: x.charge_code, description: optional(x.description), amount: Number(x.amount), currency: x.currency, vat_code: x.vat_code || undefined}}
     case 'cost': return {path: 'cost-items', body: {charge_code: x.charge_code, supplier: optional(x.supplier), description: optional(x.description), amount: Number(x.amount), currency: x.currency, vat_code: x.vat_code || undefined}}
-    case 'invoice': return {path: 'invoices', body: {invoice_number: optional(x.invoice_number), amount: Number(x.amount), currency: x.currency, due_date: optional(x.due_date)}}
   }
 }
 
@@ -86,7 +85,7 @@ export function useJob360(id: string | undefined) {
   const ADDED: Record<AddKind, string> = {
     shipment: t('Shipment saved.'), booking: t('Booking saved.'), cargo: t('Cargo saved.'),
     container: t('Container saved.'), bill: t('B/L saved.'), milestone: t('Milestone saved.'),
-    revenue: t('Revenue saved successfully.'), cost: t('Cost saved.'), invoice: t('Invoice issued.'),
+    revenue: t('Revenue saved successfully.'), cost: t('Cost saved.'),
   }
 
   async function add(kind: AddKind, e: FormEvent<HTMLFormElement>) {
@@ -166,16 +165,62 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  async function pay(inv: Invoice) {
-    const due = Number(inv.amount) - Number(inv.paid)
-    const values = await dialog.form(t('Record payment for {no}', {no: inv.invoice_number}), [
-      {name: 'amount', label: t('Amount ({currency}), outstanding {due}', {currency: inv.currency, due: money(due)}), type: 'number', step: '0.01', min: 0.01, value: due, required: true},
-      {name: 'reference', label: t('Reference (bank transfer no., receipt...)'), value: ''},
-    ], t('Record payment'))
+  /** Invoice or debit note from the revenue lines ticked in the form (name="line"). */
+  async function issueInvoice(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const fd = new FormData(form)
+    const ids = fd.getAll('line').map(Number)
+    if (ids.length === 0) { setError(t('Tick the revenue lines to invoice.')); return }
+    const kind = String(fd.get('kind') || 'INVOICE')
+    const body = {
+      kind, revenue_item_ids: ids, invoice_number: optional(fd.get('invoice_number') ?? ''),
+      issue_date: optional(fd.get('issue_date') ?? ''), due_date: optional(fd.get('due_date') ?? ''),
+    }
+    const ok = await run('invoice', () => send('invoices', 'POST', body), kind === 'DEBIT_NOTE' ? t('Debit note issued.') : t('Invoice issued.'))
+    if (ok) form.reset()
+  }
+
+  async function creditNote(inv: Invoice) {
+    const values = await dialog.form(t('Credit note for {no}', {no: inv.invoice_number}), [
+      {name: 'amount', label: t('Amount before VAT ({currency})', {currency: inv.currency}), type: 'number', step: '0.01', min: 0.01, value: '', required: true},
+      {name: 'reason', label: t('Reason'), value: '', required: true},
+      {name: 'vat_code', label: t('VAT'), type: 'select', value: '', options: [['', t('Same VAT as the invoice')], ...vatOptions(vatRates)]},
+      {name: 'issue_date', label: t('Issue date'), type: 'date', value: ''},
+      {name: 'credit_note_number', label: t('Credit note no. (empty: automatic)'), value: ''},
+    ], t('Issue credit note'))
     if (!values) return
     const amount = Number(values.amount)
     if (!(amount > 0)) { setError(t('Enter an amount greater than 0.')); return }
-    await run(`payment-${inv.id}`, () => send(`invoices/${inv.id}/payments`, 'POST', {amount, reference: values.reference.trim() || null}), t('Payment recorded.'))
+    const body = {
+      amount, reason: values.reason.trim(), vat_code: values.vat_code || undefined,
+      issue_date: values.issue_date || undefined, credit_note_number: values.credit_note_number.trim() || undefined,
+    }
+    await run(`credit-${inv.id}`, () => send(`invoices/${inv.id}/credit-notes`, 'POST', body), t('Credit note issued.'))
+  }
+
+  /** Payment: what came into the bank, in any currency. The settled amount is worked out by the API unless typed. */
+  async function pay(inv: Invoice, currencies: string[]) {
+    const due = Number(inv.outstanding ?? Number(inv.amount) - Number(inv.paid))
+    const values = await dialog.form(t('Record payment for {no}', {no: inv.invoice_number}), [
+      {name: 'paid_amount', label: t('Amount received, outstanding {due} {currency}', {due: money(due), currency: inv.currency}), type: 'number', step: '0.01', min: 0.01, value: due, required: true},
+      {name: 'paid_currency', label: t('Currency received'), type: 'select', value: inv.currency, options: currencies.includes(inv.currency) ? currencies : [inv.currency, ...currencies]},
+      {name: 'paid_rate', label: inv.currency === 'VND'
+        ? t('Bank rate: VND per 1 unit of the currency received (empty: rate of the day)')
+        : t('Bank rate: VND per 1 {currency} (empty: rate of the day)', {currency: inv.currency}), type: 'number', step: '0.000001', min: 0, value: ''},
+      {name: 'amount', label: t('Amount settled in {currency} (empty: converted)', {currency: inv.currency}), type: 'number', step: '0.01', min: 0, value: ''},
+      {name: 'paid_on', label: t('Payment date'), type: 'date', value: ''},
+      {name: 'reference', label: t('Reference (bank transfer no., receipt...)'), value: ''},
+    ], t('Record payment'))
+    if (!values) return
+    const paid = Number(values.paid_amount)
+    if (!(paid > 0)) { setError(t('Enter an amount greater than 0.')); return }
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
+    const body = {
+      paid_amount: paid, paid_currency: values.paid_currency, paid_rate: num(values.paid_rate), amount: num(values.amount),
+      paid_on: values.paid_on || undefined, reference: values.reference.trim() || null,
+    }
+    await run(`payment-${inv.id}`, () => send(`invoices/${inv.id}/payments`, 'POST', body), t('Payment recorded.'))
   }
 
   async function uploadDoc(e: FormEvent<HTMLFormElement>) {
@@ -200,7 +245,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, uploadDoc, download, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, uploadDoc, download, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}
