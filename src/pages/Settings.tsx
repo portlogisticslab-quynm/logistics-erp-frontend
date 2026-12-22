@@ -1,8 +1,14 @@
-import {FormEvent, useEffect, useState} from 'react'
-import {api} from '../api'
+import {FormEvent, useCallback, useEffect, useState} from 'react'
+import {api, fetchBlob, uploadApi} from '../api'
 import {errorMessage} from '../format'
-import type {CompanySettings} from '../types'
+import type {CompanyProfile, CompanySettings} from '../types'
 import {t, tk} from '../i18n'
+
+type ProfileField = Exclude<keyof CompanyProfile, 'has_logo'>
+const PROFILE: [ProfileField, string, number][] = [
+  ['legal_name', tk('Legal name'), 255], ['address', tk('Address'), 500], ['tax_code', tk('Tax code'), 40],
+  ['phone', tk('Phone'), 80], ['email', tk('Email'), 255], ['website', tk('Website'), 255],
+]
 
 const DOCS: [string, string][] = [['job', tk('Job')], ['quotation', tk('Quotation')], ['invoice', tk('Invoice')], ['debit_note', tk('Debit note')], ['credit_note', tk('Credit note')]]
 
@@ -10,6 +16,8 @@ export default function Settings() {
   const [s, setS] = useState<CompanySettings | null>(null)
   const [branch, setBranch] = useState('')
   const [templates, setTemplates] = useState<Record<string, string>>({})
+  const [profile, setProfile] = useState<Record<ProfileField, string>>({} as Record<ProfileField, string>)
+  const [logoUrl, setLogoUrl] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -17,21 +25,65 @@ export default function Settings() {
     setS(data)
     setBranch(data.branch_code || '')
     setTemplates(data.numbering)
+    const p = data.profile
+    setProfile({legal_name: p?.legal_name || '', address: p?.address || '', tax_code: p?.tax_code || '', phone: p?.phone || '',
+      email: p?.email || '', website: p?.website || '', bank_details: p?.bank_details || ''})
   }
+
+  const loadLogo = useCallback(async () => {
+    // The logo is served to signed-in users only, so it is fetched with the token and shown from a blob.
+    let url = ''
+    try {
+      const blob = await fetchBlob('/settings/logo')
+      if (blob) url = URL.createObjectURL(blob)
+    } catch { /* no preview; the page still works */ }
+    setLogoUrl(old => { if (old) URL.revokeObjectURL(old); return url })
+  }, [])
 
   useEffect(() => {
     api<CompanySettings>('/settings').then(show).catch(e => setError(errorMessage(e, 'Unable to load settings')))
-  }, [])
+    void loadLogo()
+  }, [loadLogo])
 
   async function save(e: FormEvent) {
     e.preventDefault()
     setError('')
     setNotice('')
     try {
-      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates})}))
+      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates, profile})}))
       setNotice(t('Settings saved.'))
     } catch (err) {
       setError(errorMessage(err, 'Unable to save settings'))
+    }
+  }
+
+  async function uploadLogo(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const file = (form.elements.namedItem('logo') as HTMLInputElement | null)?.files?.[0]
+    if (!file) { setError(t('Select a file first.')); return }
+    setError('')
+    setNotice('')
+    try {
+      const fd = new FormData()
+      fd.set('file', file)
+      await uploadApi('/settings/logo', fd, 'PUT')
+      form.reset()
+      await loadLogo()
+      setNotice(t('Logo saved.'))
+    } catch (err) {
+      setError(errorMessage(err, 'Unable to save the logo'))
+    }
+  }
+
+  async function removeLogo() {
+    setError('')
+    try {
+      await api('/settings/logo', {method: 'DELETE'})
+      setLogoUrl('')
+      setNotice(t('Logo removed.'))
+    } catch (err) {
+      setError(errorMessage(err, 'Unable to remove the logo'))
     }
   }
 
@@ -46,6 +98,14 @@ export default function Settings() {
     {error && <div className="error">{error}</div>}
     {notice && <div className="success" role="status">{notice}</div>}
     <form className="stack settingsForm" onSubmit={save}>
+      <h3>{t('Company details on documents')}</h3>
+      <p className="hint">{t('Printed in the header of quotations, booking confirmations, arrival notices, house B/L and debit notes.')}</p>
+      {PROFILE.map(([key, label, max]) => <label key={key}>{t(label)}
+        <input aria-label={t(label)} value={profile[key] || ''} maxLength={max} onChange={e => setProfile({...profile, [key]: e.target.value})}/>
+      </label>)}
+      <label>{t('Bank details')} <small>{t('printed on arrival notices and debit notes')}</small>
+        <textarea aria-label={t('Bank details')} rows={4} maxLength={2000} value={profile.bank_details || ''} onChange={e => setProfile({...profile, bank_details: e.target.value})}/>
+      </label>
       <h3>{t('Document numbers')}</h3>
       <label>{t('Branch code')} <small>{t('used as {BRANCH}; empty = company code {code}', {code: s.company.code})}</small>
         <input value={branch} onChange={e => setBranch(e.target.value)} maxLength={20} placeholder={s.company.code}/>
@@ -55,6 +115,17 @@ export default function Settings() {
       </label>)}
       <p className="hint">{t('Tokens: {BRANCH} {MODE} {DIR} {YYYY} {YY} {MM} and one {SEQn} (n = 3 to 9 digits). Each prefix counts on its own, so a template with {YYYY} starts again at 1 every year.')}</p>
       <button>{t('Save settings')}</button>
+    </form>
+    <form className="stack settingsForm" onSubmit={e => void uploadLogo(e)}>
+      <h3>{t('Logo')}</h3>
+      {logoUrl ? <img className="logoPreview" src={logoUrl} alt={t('Company logo')}/> : <p className="muted">{t('No logo yet.')}</p>}
+      <label>{t('PNG or JPEG, up to 2 MB')}
+        <input name="logo" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-label={t('Logo file')}/>
+      </label>
+      <div className="rowActions">
+        <button>{t('Upload logo')}</button>
+        {logoUrl && <button type="button" className="danger" onClick={() => void removeLogo()}>{t('Remove logo')}</button>}
+      </div>
     </form>
   </>
 }

@@ -1,6 +1,6 @@
 import {FormEvent, useEffect, useState} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {api} from '../api'
+import {api, downloadFile} from '../api'
 import {useCan} from '../auth'
 import {errorMessage, money} from '../format'
 import {DateFilter, FilterSelect, ListToolbar, Page, Pager, SearchBox, SortHeader, TableStatus, usePagedList} from '../list'
@@ -56,6 +56,8 @@ export default function Quotations() {
     await api(`/quotations/${id}/approve`, {method: 'POST'})
     await list.reload()
   })
+
+  const printPdf = (r: QuotationRow) => guarded(() => downloadFile(`/quotations/${r.id}/pdf`, `Quotation_${r.quote_number}.pdf`))
 
   const convert = (id: number) => guarded(async () => {
     // The Job number comes from the company's numbering template.
@@ -117,6 +119,7 @@ export default function Quotations() {
         <span>{money(Number(r.expected_revenue) - Number(r.expected_cost))} {r.currency}{r.expected_vat != null && <small className="fx">{t('Revenue {net} + VAT {vat} {currency}', {net: money(r.expected_revenue), vat: money(r.expected_vat), currency: r.currency})}</small>}</span>
         <span><i className={`status ${r.status.toLowerCase()}`}>{status(r.status)}</i></span>
         <span className="actions">
+          <button className="secondary" onClick={() => void printPdf(r)}>{t('PDF')}</button>
           {r.status === 'DRAFT' && can('quotation.approve') && <button onClick={() => void approve(r.id)}>{t('Approve')}</button>}
           {r.status === 'APPROVED' && can('quotation.convert') && <button onClick={() => void convert(r.id)}>{t('Convert to Job')}</button>}
         </span>

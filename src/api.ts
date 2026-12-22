@@ -82,8 +82,8 @@ export async function api<T = unknown>(path: string, options: RequestInit = {}):
   return (r.status === 204 ? null : await r.json()) as T
 }
 
-export async function uploadApi<T = unknown>(path: string, formData: FormData): Promise<T> {
-  const r = await send(path, {method: 'POST', body: formData})
+export async function uploadApi<T = unknown>(path: string, formData: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+  const r = await send(path, {method, body: formData})
   if (!r.ok) await fail(r)
   return r.json() as Promise<T>
 }
@@ -101,6 +101,35 @@ export async function downloadViaLink(linkPath: string) {
   document.body.appendChild(a)
   a.click()
   a.remove()
+}
+
+/** A file the API serves to signed-in users (e.g. the company logo), or null when it answers 404. */
+export async function fetchBlob(path: string): Promise<Blob | null> {
+  const r = await send(path, {method: 'GET'})
+  if (r.status === 404) return null
+  if (!r.ok) await fail(r)
+  return r.blob()
+}
+
+/**
+ * Download a file the API returns directly (e.g. a quotation PDF): fetched with the access token, then saved under
+ * the name from Content-Disposition (or `fallbackName`).
+ */
+export async function downloadFile(path: string, fallbackName: string) {
+  const r = await send(path, {method: 'GET'})
+  if (!r.ok) await fail(r)
+  const blob = await r.blob()
+  const header = r.headers.get('Content-Disposition') || ''
+  const match = /filename\*=UTF-8''([^;]+)/i.exec(header) || /filename="([^"]+)"/i.exec(header)
+  const name = match ? decodeURIComponent(match[1]) : fallbackName
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
 /** Sign out: revoke the refresh cookie on the server, then forget the local session. */

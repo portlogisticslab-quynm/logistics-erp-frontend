@@ -35,11 +35,12 @@ function Converted({x}: {x: Fx & {amount: string | number; currency: string}}) {
 }
 
 export default function FinanceTab(ctx: Job360Ctx) {
-  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote, recordPurchase} = ctx
+  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote, recordPurchase, generate} = ctx
   const can = useCan()
   const edit = can('finance.edit')
   const voidLine = can('finance.void')
   const voidInvoice = can('invoice.void')
+  const print = can('document.edit')
   const list = useMasterData()
   const currencies = list('currency')
   const f = d.financials
@@ -124,6 +125,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
       <div className="table invoiceTable">
         <div className="tr th"><span>{t('Invoice')}</span><span>{t('Amount')}</span><span>{t('Paid')}</span><span>{t('Status')}</span><span>{t('Actions')}</span></div>
         {d.invoices.map(i => <InvoiceRow key={i.id} i={i} numbers={numbers} edit={edit} voidInvoice={voidInvoice}
+          onPrint={print ? () => void generate('debit_note', i.id) : undefined} printing={busy === 'generate'}
           onPay={() => void pay(i, currencyCodes)} onCredit={() => void creditNote(i)} onVoid={() => void voidItem('invoices', i, t('invoice'))}/>)}
       </div>
     </section>
@@ -184,9 +186,9 @@ function PaymentLine({p, currency}: {p: Payment; currency: string}) {
   </small>
 }
 
-function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid}: {
+function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onPrint, printing}: {
   i: Invoice; numbers: Map<number, string>; edit: boolean; voidInvoice: boolean
-  onPay: () => void; onCredit: () => void; onVoid: () => void
+  onPay: () => void; onCredit: () => void; onVoid: () => void; onPrint?: () => void; printing?: boolean
 }) {
   const credit = i.kind === 'CREDIT_NOTE'
   const live = i.status !== 'VOID'
@@ -211,6 +213,7 @@ function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid}: {
     </span>
     <span>{status(i.status)}{i.due_date ? ` · ${t('due')} ${day(i.due_date)}` : ''}</span>
     <span className="rowActions">
+      {onPrint && live && !credit && <button className="secondary" disabled={printing} onClick={onPrint}>{t('Print debit note')}</button>}
       {edit && live && !credit && outstanding > 0 && <button onClick={onPay}>{t('Record payment')}</button>}
       {edit && live && !credit && outstanding > 0 && <button className="secondary" onClick={onCredit}>{t('Credit note')}</button>}
       {voidInvoice && live && Number(i.paid) === 0 && <button className="warn" onClick={onVoid}>{t('Void')}</button>}

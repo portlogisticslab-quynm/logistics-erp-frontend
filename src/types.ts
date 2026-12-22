@@ -27,9 +27,19 @@ export interface Customer {
 export type MasterKind = 'port' | 'carrier' | 'supplier' | 'charge_code' | 'container_type' | 'currency'
 export interface MasterItem {id: number; kind: MasterKind; code: string; name: string; category: string | null; country: string | null; is_active: boolean; vat_code?: string | null; vat_confirmed?: boolean}
 export interface VatRate {id: number; code: string; name: string; kind: 'RATE' | 'KCT' | 'KKKNT'; rate: Money; valid_from: string; valid_to: string | null; current: boolean}
-export interface CompanySettings {
-  company: Company; branch_code: string | null; numbering: Record<string, string>; preview: Record<string, string>
+export interface CompanyProfile {
+  legal_name: string | null; address: string | null; tax_code: string | null; phone: string | null
+  email: string | null; website: string | null; bank_details: string | null; has_logo: boolean
 }
+
+export interface CompanySettings {
+  company: Company; profile: CompanyProfile; branch_code: string | null; numbering: Record<string, string>
+  preview: Record<string, string>
+}
+
+export type PrintTemplate = 'booking_confirmation' | 'arrival_notice' | 'hbl' | 'debit_note'
+
+export interface GeneratedDocument { id: number; file_name: string; document_type: string; status: string }
 
 export interface Quotation {
   id: number; quote_number: string; customer_id: number; origin: string; destination: string; mode: string
