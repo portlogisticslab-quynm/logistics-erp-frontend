@@ -1,6 +1,6 @@
 import {useCan} from '../../auth'
 import {byCurrency, day, isActive, money, vnd} from '../../format'
-import type {Fx, Invoice, Payment, RevenueItem} from '../../types'
+import type {Fx, Invoice, Payment, PurchaseInvoice, RevenueItem} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 import {MasterDatalist, MasterSelect, useMasterData} from '../../masterData'
 import type {Job360Ctx} from './useJob360'
@@ -35,7 +35,7 @@ function Converted({x}: {x: Fx & {amount: string | number; currency: string}}) {
 }
 
 export default function FinanceTab(ctx: Job360Ctx) {
-  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote} = ctx
+  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote, recordPurchase} = ctx
   const can = useCan()
   const edit = can('finance.edit')
   const voidLine = can('finance.void')
@@ -46,6 +46,10 @@ export default function FinanceTab(ctx: Job360Ctx) {
   const numbers = new Map(d.invoices.map(i => [i.id, i.invoice_number]))
   const open = d.revenue_items.filter(x => x.status !== 'VOID' && !x.invoice_id)
   const currencyCodes = currencies.length ? currencies.map(c => c.code) : ['USD', 'VND']
+  const purchases = d.purchase_invoices ?? []
+  const purchaseNumbers = new Map(purchases.map(p => [p.id, `${p.supplier_name} ${p.invoice_number}`]))
+  const supplierList = list('supplier')
+  const openCosts = d.cost_items.filter(x => x.status !== 'VOID' && !x.purchase_invoice_id)
   return <>
     {edit && <div className="financeToolbar">
       <div><b>{t('Financial controls')}</b><span>{t('Exact duplicates can be auto-voided without changing the first valid row.')}</span></div>
@@ -84,10 +88,11 @@ export default function FinanceTab(ctx: Job360Ctx) {
           <button disabled={!!busy}>{t('Add cost')}</button>
         </form>}
         {d.cost_items.map(x => <div className={`compactRow ${x.status === 'VOID' ? 'voided' : ''}`} key={x.id}>
-          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><Converted x={x}/><VatLine x={x}/><small>{x.supplier || '—'} · {status(x.status)}</small></span>
+          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><Converted x={x}/><VatLine x={x}/>
+            <small>{x.supplier || '—'}{x.supplier && !x.supplier_id ? ` (${t('not in the supplier list')})` : ''} · {status(x.status)}{x.purchase_invoice_id ? ` · ${t('on {no}', {no: purchaseNumbers.get(x.purchase_invoice_id) ?? `#${x.purchase_invoice_id}`})}` : ''}</small></span>
           <span className="rowActions">
-            {edit && x.status !== 'VOID' && <button className="secondary" onClick={() => void editCost(x)}>{t('Edit')}</button>}
-            {voidLine && x.status !== 'VOID' && <button className="warn" onClick={() => void voidItem('cost-items', x, t('cost item'))}>{t('Void')}</button>}
+            {edit && x.status !== 'VOID' && !x.purchase_invoice_id && <button className="secondary" onClick={() => void editCost(x)}>{t('Edit')}</button>}
+            {voidLine && x.status !== 'VOID' && !x.purchase_invoice_id && <button className="warn" onClick={() => void voidItem('cost-items', x, t('cost item'))}>{t('Void')}</button>}
           </span>
         </div>)}
       </section>
@@ -123,6 +128,37 @@ export default function FinanceTab(ctx: Job360Ctx) {
       </div>
     </section>
 
+    <section>
+      <h3>{t('Supplier invoices')}</h3>
+      {edit && <form className="invoiceForm" onSubmit={e => void recordPurchase(e)}>
+        <fieldset className="lineChoice">
+          <legend>{t('Cost lines without a supplier invoice')}</legend>
+          {openCosts.length === 0 && <small>{t('Every active cost line is on a supplier invoice.')}</small>}
+          {openCosts.map(x => <label key={x.id}>
+            <input type="checkbox" name="cost" value={x.id}/>
+            {x.charge_code}: {money(x.amount)} {x.currency}{x.supplier ? ` · ${x.supplier}` : ''}
+          </label>)}
+        </fieldset>
+        <div className="inlineForm">
+          <select name="supplier_id" aria-label={t('Supplier of the invoice')} defaultValue="">
+            <option value="">{t('Supplier...')}</option>
+            {supplierList.map(x => <option key={x.id} value={x.id}>{x.code} - {x.name}</option>)}
+          </select>
+          <input name="invoice_number" placeholder={t('Supplier invoice no.')} aria-label={t('Supplier invoice no.')} required/>
+          <label className="dateFilter">{t('Issue date')}<input name="issue_date" type="date"/></label>
+          <label className="dateFilter">{t('Due date')}<input name="due_date" type="date"/></label>
+          <button disabled={!!busy || openCosts.length === 0}>{t('Record')}</button>
+        </div>
+        {supplierList.length === 0 && <small>{t('Add your suppliers on the Master data page first.')}</small>}
+      </form>}
+      <div className="table invoiceTable">
+        <div className="tr th"><span>{t('Supplier invoice')}</span><span>{t('Amount')}</span><span>{t('Paid')}</span><span>{t('Status')}</span><span>{t('Actions')}</span></div>
+        {purchases.length === 0 && <div className="tr"><span>{t('No supplier invoices yet')}</span></div>}
+        {purchases.map(p => <PurchaseRow key={p.id} p={p} edit={edit} voidInvoice={voidInvoice}
+          onPay={() => void pay(p, currencyCodes, true)} onVoid={() => void voidItem('purchase-invoices', p, t('supplier invoice'))}/>)}
+      </div>
+    </section>
+
     <div className="cards financeSummary">
       <div className="card"><span>{t('Active Revenue lines')}</span><strong>{d.revenue_items.filter(isActive).length}</strong></div>
       <div className="card"><span>{t('Active Cost lines')}</span><strong>{d.cost_items.filter(isActive).length}</strong></div>
@@ -131,6 +167,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
       <div className="card"><span>{t('Payments received')}</span><strong>{vnd(f.payments_received)}</strong></div>
       <div className="card"><span>{t('Outstanding AR')}</span><strong>{vnd(f.outstanding_ar)}</strong></div>
       {Number(f.fx_difference ?? 0) !== 0 && <div className="card"><span>{t('Exchange difference')}</span><strong>{vnd(f.fx_difference ?? 0)}</strong></div>}
+      {Number(f.supplier_invoiced ?? 0) !== 0 && <div className="card"><span>{t('Owed to suppliers')}</span><strong>{vnd(f.outstanding_ap ?? 0)}</strong><small>{t('billed {amount}', {amount: vnd(f.supplier_invoiced ?? 0)})}</small></div>}
       {(f.uninvoiced_lines ?? 0) > 0 && <div className="card"><span>{t('Not yet invoiced')}</span><strong>{vnd(f.uninvoiced_revenue ?? 0)}</strong><small>{t('{n} line(s)', {n: f.uninvoiced_lines ?? 0})}</small></div>}
     </div>
   </>
@@ -177,6 +214,31 @@ function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid}: {
       {edit && live && !credit && outstanding > 0 && <button onClick={onPay}>{t('Record payment')}</button>}
       {edit && live && !credit && outstanding > 0 && <button className="secondary" onClick={onCredit}>{t('Credit note')}</button>}
       {voidInvoice && live && Number(i.paid) === 0 && <button className="warn" onClick={onVoid}>{t('Void')}</button>}
+    </span>
+  </div>
+}
+
+function PurchaseRow({p, edit, voidInvoice, onPay, onVoid}: {
+  p: PurchaseInvoice; edit: boolean; voidInvoice: boolean; onPay: () => void; onVoid: () => void
+}) {
+  const live = p.status !== 'VOID'
+  const owed = Number(p.outstanding)
+  return <div className={`tr ${live ? '' : 'voided'}`}>
+    <span><b>{p.supplier_name}</b><small>{p.invoice_number} · {day(p.issue_date)}</small></span>
+    <span>
+      {money(p.total)} {p.currency}
+      {p.vat_amount != null && Number(p.vat_amount) !== 0 && <small className="fx">{t('{net} + VAT {vat}', {net: money(p.amount), vat: money(p.vat_amount)})}</small>}
+      <Converted x={{...p, amount: p.total, amount_vnd: p.total_vnd ?? p.amount_vnd}}/>
+    </span>
+    <span>
+      {money(p.paid)}
+      {live && <small>{t('owed {amount}', {amount: money(owed)})}</small>}
+      {p.payments.map(x => <PaymentLine key={x.id} p={x} currency={p.currency}/>)}
+    </span>
+    <span>{status(p.status)}{p.due_date ? ` · ${t('due')} ${day(p.due_date)}` : ''}</span>
+    <span className="rowActions">
+      {edit && live && owed > 0 && <button onClick={onPay}>{t('Pay')}</button>}
+      {voidInvoice && live && Number(p.paid) === 0 && <button className="warn" onClick={onVoid}>{t('Void')}</button>}
     </span>
   </div>
 }

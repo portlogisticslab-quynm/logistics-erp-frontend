@@ -5,7 +5,7 @@ export interface Company {id: number; code: string; name: string}
 export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
-  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit'
+  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view'
   | 'fx.edit' | 'vat.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
@@ -43,6 +43,8 @@ export interface Job {
   mode: string; incoterms: string | null; currency: string; expected_revenue: Money; expected_cost: Money
   operational_status: string; documentation_status: string; financial_status: string; closing_status: string
   direction?: string | null; created_at: string
+  /** Only on the answer to converting a quotation: the customer is now over its credit limit. */
+  credit_warning?: string | null
 }
 
 export interface QuotationRow extends Quotation {customer_name?: string | null}
@@ -63,7 +65,7 @@ export interface BillRow {
 export interface DashboardSummary {
   customers: number; jobs: number; shipments: number; invoices: number; actual_revenue: Money; actual_cost: Money
   gross_profit: Money; invoiced: Money; payments_received: Money; outstanding_receivables: Money
-  credited?: Money; base_currency: string; missing_rates: number
+  credited?: Money; outstanding_payables?: Money; base_currency: string; missing_rates: number
 }
 
 /** Conversion to VND kept on each revenue line, cost line and invoice (null while no rate is known). */
@@ -95,7 +97,26 @@ export interface RevenueItem extends Fx, Vat {
   /** Revenue lines only: the invoice or debit note the line is billed on. */
   invoice_id?: number | null
 }
-export interface CostItem extends RevenueItem {supplier: string | null}
+export interface CostItem extends RevenueItem {supplier: string | null; supplier_id?: number | null; purchase_invoice_id?: number | null}
+/** A supplier's invoice for cost lines of the Job (what the company owes the supplier). */
+export interface PurchaseInvoice extends Fx {
+  id: number; job_id: number; supplier_id: number; supplier_name: string; invoice_number: string
+  issue_date: string; due_date: string | null; amount: Money; vat_amount: Money | null; total: Money
+  currency: string; vat_amount_vnd: Money | null; total_vnd: Money | null; status: string; line_ids: number[]
+  paid: Money; outstanding: Money; payments: Payment[]
+}
+export interface CreditInfo {
+  customer_id: number; credit_limit: Money; outstanding_ar: Money; uninvoiced: Money; new_job: Money
+  exposure: Money; available: Money | null; over_limit: boolean
+}
+export type AgeBucket = 'not_due' | 'd0_30' | 'd31_60' | 'd61_90' | 'over_90'
+export interface AgedInvoice {
+  id: number; job_id: number; job_number: string; invoice_number: string; kind?: string; issue_date: string
+  due_date: string; currency: string; outstanding: Money; days_overdue: number; bucket: AgeBucket; outstanding_vnd: Money
+}
+export type AgedAmounts = Record<AgeBucket | 'total', Money>
+export interface AgedRow extends AgedAmounts {id: number; code?: string; name: string; credit_limit?: Money; invoices: AgedInvoice[]}
+export interface Ageing {as_of: string; base_currency: string; rows: AgedRow[]; totals: AgedAmounts; missing_rates: number}
 /** A payment: what came into the bank (paid_*) and what it settles on the invoice (amount, invoice currency). */
 export interface Payment {
   id: number; amount: Money; paid_currency: string | null; paid_amount: Money | null; paid_rate: Money | null
@@ -115,6 +136,7 @@ export interface Job360Financials {
   expected_revenue: Money; expected_cost: Money; expected_profit: Money
   invoiced: Money; payments_received: Money; outstanding_ar: Money
   credited?: Money; fx_difference?: Money; uninvoiced_lines?: number; uninvoiced_revenue?: Money
+  supplier_invoiced?: Money; outstanding_ap?: Money; cost_lines_without_invoice?: number
   base_currency: string; revenue_by_currency: Record<string, Money>; cost_by_currency: Record<string, Money>
   missing_rates: number; invoices_missing_rates: number
   expected_currency: string; expected_rate: Money | null
@@ -129,4 +151,5 @@ export interface Job360Data {
   shipments: Shipment[]; cargos: Cargo[]; containers: Container[]; bookings: Booking[]; bills: BillOfLading[]
   milestones: Milestone[]; documents: JobDocument[]; revenue_items: RevenueItem[]; cost_items: CostItem[]
   invoices: Invoice[]; financials: Job360Financials; timeline: AuditEntry[]
+  purchase_invoices?: PurchaseInvoice[]; credit?: CreditInfo
 }

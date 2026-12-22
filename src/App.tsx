@@ -1,6 +1,6 @@
 import {ReactElement, useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
-import {BriefcaseBusiness, Coins, Percent, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
+import {BriefcaseBusiness, Coins, HandCoins, Percent, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import {LangProvider, LangSwitch, t, tk} from './i18n'
@@ -17,6 +17,7 @@ import MasterData from './pages/MasterData'
 import Operations from './pages/Operations'
 import Quotations from './pages/Quotations'
 import ResetPassword from './pages/ResetPassword'
+import Ledger from './pages/Ledger'
 import Settings from './pages/Settings'
 import UsersPage from './pages/Users'
 import type {User} from './types'
@@ -57,6 +58,7 @@ function Shell() {
   const canManageUsers = !!user?.permissions?.includes('user.manage')
   const canViewMaster = !!user?.permissions?.includes('masterdata.view')
   const canEditSettings = !!user?.permissions?.includes('settings.edit')
+  const canViewLedger = !!user?.permissions?.includes('ledger.view')
   const gated = (allowed: boolean, page: ReactElement) => !user?.permissions ? <p>{t('Loading...')}</p> : allowed ? page : <Navigate to="/" replace/>
   return <SessionContext.Provider value={session}>
     <div className="app">
@@ -64,6 +66,7 @@ function Shell() {
         <div className="brand"><b>OSE</b><span>Logistics ERP</span></div>
         {!user?.must_change_password && <>
           {LINKS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon size={18}/>{t(label)}</NavLink>)}
+          {canViewLedger && <NavLink to="/ledger"><HandCoins size={18}/>{t('Receivables & payables')}</NavLink>}
           {canViewMaster && <NavLink to="/master-data"><Database size={18}/>{t('Master data')}</NavLink>}
           {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>{t('Users')}</NavLink>}
           {canEditSettings && <NavLink to="/settings"><SettingsIcon size={18}/>{t('Settings')}</NavLink>}
@@ -88,6 +91,7 @@ function Shell() {
             <Route path="/operations" element={<Operations/>}/>
             <Route path="/exchange-rates" element={<ExchangeRates/>}/>
             <Route path="/vat" element={<VatRates/>}/>
+            <Route path="/ledger" element={gated(canViewLedger, <Ledger/>)}/>
             <Route path="/users" element={gated(canManageUsers, <UsersPage/>)}/>
             <Route path="/master-data" element={gated(canViewMaster, <MasterData/>)}/>
             <Route path="/settings" element={gated(canEditSettings, <Settings/>)}/>

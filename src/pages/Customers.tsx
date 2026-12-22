@@ -1,7 +1,8 @@
 import {FormEvent, useState} from 'react'
 import {api} from '../api'
 import {useCan} from '../auth'
-import {errorMessage} from '../format'
+import {useDialog} from '../dialog'
+import {errorMessage, vnd} from '../format'
 import {ListToolbar, Pager, SearchBox, SortHeader, TableStatus, usePagedList} from '../list'
 import type {Customer} from '../types'
 import {t} from '../i18n'
@@ -12,7 +13,42 @@ export default function Customers() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
-  const canEdit = useCan()('customer.edit')
+  const can = useCan()
+  const canEdit = can('customer.edit')
+  const canLimit = can('ledger.view')
+  const dialog = useDialog()
+
+  async function save(fn: () => Promise<unknown>) {
+    try {
+      await fn()
+      setError('')
+      await list.reload()
+    } catch (err) {
+      setError(errorMessage(err, 'Unable to save the customer'))
+    }
+  }
+
+  async function edit(c: Customer) {
+    const fields = [
+      {name: 'name', label: t('Customer name'), value: c.name, required: true},
+      {name: 'email', label: t('Email'), value: c.email},
+      {name: 'phone', label: t('Phone'), value: c.phone},
+      {name: 'tax_code', label: t('Tax code'), value: c.tax_code},
+      {name: 'payment_terms', label: t('Payment terms'), value: c.payment_terms},
+    ]
+    const values = await dialog.form(t('Edit customer {code}', {code: c.code}), fields)
+    if (!values) return
+    const body: Record<string, string> = {}
+    for (const f of fields) if (values[f.name].trim() !== (f.value ?? '')) body[f.name] = values[f.name].trim()
+    if (Object.keys(body).length) await save(() => api(`/customers/${c.id}`, {method: 'PATCH', body: JSON.stringify(body)}))
+  }
+
+  async function limit(c: Customer) {
+    const values = await dialog.form(t('Credit limit of {name}', {name: c.name}), [
+      {name: 'credit_limit', label: t('Credit limit in VND (0 = no limit)'), type: 'number', step: '1', min: 0, value: c.credit_limit, required: true},
+    ])
+    if (values) await save(() => api(`/customers/${c.id}/credit-limit`, {method: 'PUT', body: JSON.stringify({credit_limit: Number(values.credit_limit)})}))
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -52,13 +88,19 @@ export default function Customers() {
       <div className="tr th">
         <SortHeader list={list} field="code">{t('Code')}</SortHeader>
         <SortHeader list={list} field="name">{t('Name')}</SortHeader>
-        <span>{t('Email')}</span><span>{t('Tax code')}</span>
+        <span>{t('Email')}</span><span>{t('Tax code')}</span><span>{t('Credit limit')}</span><span>{t('Actions')}</span>
       </div>
-      <TableStatus loading={list.loading} count={list.rows.length} columns={4} empty={t('No customers')}/>
+      <TableStatus loading={list.loading} count={list.rows.length} columns={6} empty={t('No customers')}/>
       {list.rows.map(r => <div className="tr" key={r.id}>
         <span>{r.code}</span><span>{r.name}</span><span>{r.email || '—'}</span><span>{r.tax_code || '—'}</span>
+        <span>{Number(r.credit_limit) > 0 ? vnd(r.credit_limit) : '—'}</span>
+        <span className="rowActions">
+          {canEdit && <button className="secondary" onClick={() => void edit(r)}>{t('Edit')}</button>}
+          {canLimit && <button className="secondary" onClick={() => void limit(r)}>{t('Credit limit')}</button>}
+        </span>
       </div>)}
     </div>
     <Pager list={list} data={list.data}/>
+    {dialog.element}
   </>
 }

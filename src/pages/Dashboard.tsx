@@ -23,6 +23,7 @@ export default function Dashboard() {
     [t('Actual Cost'), vnd(d.actual_cost)],
     [t('Gross Profit'), vnd(d.gross_profit)],
     [t('Outstanding AR'), vnd(d.outstanding_receivables)],
+    ...(d.outstanding_payables != null ? [[t('Outstanding AP'), vnd(d.outstanding_payables)] as [string, string]] : []),
   ]
   return <>
     <div className="pageTitle">
