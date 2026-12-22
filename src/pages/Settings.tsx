@@ -1,7 +1,7 @@
 import {FormEvent, useCallback, useEffect, useState} from 'react'
 import {api, fetchBlob, uploadApi} from '../api'
 import {errorMessage} from '../format'
-import type {CompanyProfile, CompanySettings} from '../types'
+import type {CompanyProfile, CompanySettings, ReminderSettings} from '../types'
 import {t, tk} from '../i18n'
 
 type ProfileField = Exclude<keyof CompanyProfile, 'has_logo'>
@@ -17,6 +17,7 @@ export default function Settings() {
   const [branch, setBranch] = useState('')
   const [templates, setTemplates] = useState<Record<string, string>>({})
   const [profile, setProfile] = useState<Record<ProfileField, string>>({} as Record<ProfileField, string>)
+  const [reminders, setReminders] = useState<ReminderSettings>({enabled: true, cutoff_days: 2, due_days: 3})
   const [logoUrl, setLogoUrl] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -25,6 +26,7 @@ export default function Settings() {
     setS(data)
     setBranch(data.branch_code || '')
     setTemplates(data.numbering)
+    if (data.reminders) setReminders(data.reminders)
     const p = data.profile
     setProfile({legal_name: p?.legal_name || '', address: p?.address || '', tax_code: p?.tax_code || '', phone: p?.phone || '',
       email: p?.email || '', website: p?.website || '', bank_details: p?.bank_details || ''})
@@ -50,7 +52,7 @@ export default function Settings() {
     setError('')
     setNotice('')
     try {
-      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates, profile})}))
+      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates, profile, reminders})}))
       setNotice(t('Settings saved.'))
     } catch (err) {
       setError(errorMessage(err, 'Unable to save settings'))
@@ -114,6 +116,15 @@ export default function Settings() {
         <input aria-label={t('{doc} template', {doc: t(label)})} value={templates[key] || ''} onChange={e => setTemplates({...templates, [key]: e.target.value})} required/>
       </label>)}
       <p className="hint">{t('Tokens: {BRANCH} {MODE} {DIR} {YYYY} {YY} {MM} and one {SEQn} (n = 3 to 9 digits). Each prefix counts on its own, so a template with {YYYY} starts again at 1 every year.')}</p>
+      <h3>{t('E-mail reminders')}</h3>
+      <p className="hint">{t('Every morning each person gets one e-mail: bookings close to their cut-off (operations and the Job\'s salesperson), invoices due soon or overdue (accounting and the Job\'s salesperson). Each reminder is sent once.')}</p>
+      <label className="check checkRow"><input type="checkbox" checked={reminders.enabled} onChange={e => setReminders({...reminders, enabled: e.target.checked})}/> {t('Send e-mail reminders')}</label>
+      <label>{t('Days before the cut-off')}
+        <input type="number" aria-label={t('Days before the cut-off')} min={0} max={14} value={reminders.cutoff_days} onChange={e => setReminders({...reminders, cutoff_days: Number(e.target.value)})}/>
+      </label>
+      <label>{t('Days before an invoice is due')}
+        <input type="number" aria-label={t('Days before an invoice is due')} min={0} max={30} value={reminders.due_days} onChange={e => setReminders({...reminders, due_days: Number(e.target.value)})}/>
+      </label>
       <button>{t('Save settings')}</button>
     </form>
     <form className="stack settingsForm" onSubmit={e => void uploadLogo(e)}>

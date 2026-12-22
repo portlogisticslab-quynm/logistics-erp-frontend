@@ -5,7 +5,7 @@ export interface Company {id: number; code: string; name: string}
 export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
-  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view' | 'report.view'
+  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view' | 'report.view' | 'job.close' | 'job.reopen'
   | 'fx.edit' | 'vat.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
@@ -32,9 +32,16 @@ export interface CompanyProfile {
   email: string | null; website: string | null; bank_details: string | null; has_logo: boolean
 }
 
+export interface ReminderSettings { enabled: boolean; cutoff_days: number; due_days: number }
+
 export interface CompanySettings {
   company: Company; profile: CompanyProfile; branch_code: string | null; numbering: Record<string, string>
-  preview: Record<string, string>
+  preview: Record<string, string>; reminders?: ReminderSettings
+}
+
+export interface ClosingItem { key: string; label: string; blocking: boolean; ok: boolean; count: number }
+export interface ClosingState {
+  closing_status: string; closed_at: string | null; closed_by: string | null; can_close: boolean; items: ClosingItem[]
 }
 
 export type PrintTemplate = 'booking_confirmation' | 'arrival_notice' | 'hbl' | 'debit_note'
@@ -51,7 +58,7 @@ export interface Quotation {
 export interface Job {
   id: number; job_number: string; customer_id: number; quotation_id: number | null; origin: string; destination: string
   mode: string; incoterms: string | null; currency: string; expected_revenue: Money; expected_cost: Money
-  operational_status: string; documentation_status: string; financial_status: string; closing_status: string
+  operational_status: string; documentation_status: string; financial_status: string; closing_status: string; closed_at?: string | null
   direction?: string | null; created_at: string
   /** Only on the answer to converting a quotation: the customer is now over its credit limit. */
   credit_warning?: string | null
