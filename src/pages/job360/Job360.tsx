@@ -43,6 +43,7 @@ export default function Job360() {
     {message && <div className="success">{message}</div>}
     {error && <div className="error pageAlert">{error}</div>}
 
+    {d.credit?.over_limit && <div className="error pageAlert" role="alert">{t('{customer} is over its credit limit: owes and has in progress {exposure}, limit {limit}.', {customer: d.customer.name, exposure: vnd(d.credit.exposure), limit: vnd(d.credit.credit_limit)})}</div>}
     {f.missing_rates > 0 && <div className="error pageAlert" role="alert">{t('{n} line(s) have no exchange rate for their date and are not in the VND totals. Add the rate on the Exchange rates page.', {n: f.missing_rates})}</div>}
     {(f.no_vat_code ?? 0) > 0 && <div className="error pageAlert" role="alert">{t('{n} line(s) have no VAT code. Choose one when editing the line.', {n: f.no_vat_code ?? 0})}</div>}
     <div className="cards jobKpis">

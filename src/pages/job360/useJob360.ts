@@ -5,7 +5,7 @@ import {errorMessage, money} from '../../format'
 import {type Field, useDialog} from '../../dialog'
 import {t} from '../../i18n'
 import {SHIPMENT_STATUSES} from '../../statuses'
-import type {CostItem, Invoice, Job360Data, RevenueItem, Shipment} from '../../types'
+import type {CostItem, Invoice, Job360Data, PurchaseInvoice, RevenueItem, Shipment} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 
 export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost'
@@ -200,18 +200,19 @@ export function useJob360(id: string | undefined) {
   }
 
   /** Payment: what came into the bank, in any currency. The settled amount is worked out by the API unless typed. */
-  async function pay(inv: Invoice, currencies: string[]) {
+  async function pay(inv: Invoice | PurchaseInvoice, currencies: string[], supplier = false) {
     const due = Number(inv.outstanding ?? Number(inv.amount) - Number(inv.paid))
-    const values = await dialog.form(t('Record payment for {no}', {no: inv.invoice_number}), [
-      {name: 'paid_amount', label: t('Amount received, outstanding {due} {currency}', {due: money(due), currency: inv.currency}), type: 'number', step: '0.01', min: 0.01, value: due, required: true},
-      {name: 'paid_currency', label: t('Currency received'), type: 'select', value: inv.currency, options: currencies.includes(inv.currency) ? currencies : [inv.currency, ...currencies]},
+    const title = supplier ? t('Pay {supplier} invoice {no}', {supplier: (inv as PurchaseInvoice).supplier_name, no: inv.invoice_number}) : t('Record payment for {no}', {no: inv.invoice_number})
+    const values = await dialog.form(title, [
+      {name: 'paid_amount', label: supplier ? t('Amount paid, owed {due} {currency}', {due: money(due), currency: inv.currency}) : t('Amount received, outstanding {due} {currency}', {due: money(due), currency: inv.currency}), type: 'number', step: '0.01', min: 0.01, value: due, required: true},
+      {name: 'paid_currency', label: supplier ? t('Currency paid') : t('Currency received'), type: 'select', value: inv.currency, options: currencies.includes(inv.currency) ? currencies : [inv.currency, ...currencies]},
       {name: 'paid_rate', label: inv.currency === 'VND'
         ? t('Bank rate: VND per 1 unit of the currency received (empty: rate of the day)')
         : t('Bank rate: VND per 1 {currency} (empty: rate of the day)', {currency: inv.currency}), type: 'number', step: '0.000001', min: 0, value: ''},
       {name: 'amount', label: t('Amount settled in {currency} (empty: converted)', {currency: inv.currency}), type: 'number', step: '0.01', min: 0, value: ''},
       {name: 'paid_on', label: t('Payment date'), type: 'date', value: ''},
       {name: 'reference', label: t('Reference (bank transfer no., receipt...)'), value: ''},
-    ], t('Record payment'))
+    ], supplier ? t('Record supplier payment') : t('Record payment'))
     if (!values) return
     const paid = Number(values.paid_amount)
     if (!(paid > 0)) { setError(t('Enter an amount greater than 0.')); return }
@@ -220,7 +221,25 @@ export function useJob360(id: string | undefined) {
       paid_amount: paid, paid_currency: values.paid_currency, paid_rate: num(values.paid_rate), amount: num(values.amount),
       paid_on: values.paid_on || undefined, reference: values.reference.trim() || null,
     }
-    await run(`payment-${inv.id}`, () => send(`invoices/${inv.id}/payments`, 'POST', body), t('Payment recorded.'))
+    const path = supplier ? `purchase-invoices/${inv.id}/payments` : `invoices/${inv.id}/payments`
+    await run(`payment-${supplier ? 'p' : ''}${inv.id}`, () => send(path, 'POST', body), t('Payment recorded.'))
+  }
+
+  /** A supplier's invoice from the cost lines ticked in the form (name="cost"). */
+  async function recordPurchase(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const fd = new FormData(form)
+    const ids = fd.getAll('cost').map(Number)
+    if (ids.length === 0) { setError(t('Tick the cost lines on this supplier invoice.')); return }
+    const supplierId = Number(fd.get('supplier_id') || 0)
+    if (!supplierId) { setError(t('Choose the supplier.')); return }
+    const body = {
+      supplier_id: supplierId, invoice_number: String(fd.get('invoice_number') || '').trim(), cost_item_ids: ids,
+      issue_date: optional(fd.get('issue_date') ?? '') ?? undefined, due_date: optional(fd.get('due_date') ?? ''),
+    }
+    const ok = await run('purchase', () => send('purchase-invoices', 'POST', body), t('Supplier invoice recorded.'))
+    if (ok) form.reset()
   }
 
   async function uploadDoc(e: FormEvent<HTMLFormElement>) {
@@ -245,7 +264,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, uploadDoc, download, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}

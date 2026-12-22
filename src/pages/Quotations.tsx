@@ -60,6 +60,7 @@ export default function Quotations() {
   const convert = (id: number) => guarded(async () => {
     // The Job number comes from the company's numbering template.
     const job = await api<Job>(`/quotations/${id}/convert-to-job`, {method: 'POST', body: JSON.stringify({})})
+    // The Job 360 page shows the credit warning; the customer going over its limit never blocks the Job.
     navigate(`/jobs/${job.id}`)
   })
 

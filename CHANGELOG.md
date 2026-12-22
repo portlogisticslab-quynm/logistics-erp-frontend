@@ -1,5 +1,21 @@
 # Changelog
 
+## V1.0.0-alpha.21 — Receivables and payables, supplier invoices, credit limit
+
+Goes with backend alpha.21 (merge both together).
+
+- **Receivables & payables page** (`/ledger`, for admin, manager and accounting): what each customer owes and what is
+  owed to each supplier, in VND, not yet due / 0–30 / 31–60 / 61–90 / over 90 days past the due date, with an
+  "as of" date. Click a row to see its open invoices (link to the Job). Credit limits can be changed there.
+- **Supplier invoices in Job 360**: tick the cost lines without a supplier invoice, choose the supplier from the
+  master list, type the supplier's invoice number and dates. Pay them like customer invoices (any currency).
+  Cost lines show their supplier invoice and a note when the supplier is not in the master list.
+- **Credit limit**: Job 360 warns when the customer is over its limit (unpaid invoices + revenue not yet invoiced).
+- **Customers**: edit name, e-mail, phone, tax code, payment terms; credit limit column and dialog (accounting,
+  management).
+- Dashboard: outstanding payables card. Finance cards: owed to suppliers.
+- 4 new tests (69 in total).
+
 ## V1.0.0-alpha.20 — Invoices from revenue lines, credit notes, payments in any currency
 
 Goes with backend alpha.20 (merge both together).
