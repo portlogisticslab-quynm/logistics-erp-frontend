@@ -1,7 +1,7 @@
 import {ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {useSearchParams} from 'react-router-dom'
 import {ChevronLeft, ChevronRight, Search} from 'lucide-react'
-import {api} from './api'
+import {api, downloadFile} from './api'
 import {errorMessage} from './format'
 import {status, t} from './i18n'
 
@@ -51,10 +51,23 @@ export function usePagedList<T>(path: string, defaults: Record<string, string> =
   const clear = useCallback(() => setParams(new URLSearchParams(), {replace: true}), [setParams])
   const filtered = useMemo(() => [...params.keys()].some(k => k !== 'page' && k !== 'tab'), [params])
 
-  return {data, rows: data.items, loading, error, reload: load, get, set, clear, filtered}
+  /** The whole list as an Excel file: same search, filters and sort, every page. */
+  const exportXlsx = useCallback(async () => {
+    const q = new URLSearchParams({...JSON.parse(defaultsKey) as Record<string, string>, ...Object.fromEntries(new URLSearchParams(query))})
+    for (const key of ['page', 'page_size', 'tab']) q.delete(key)
+    q.set('format', 'xlsx')
+    try {
+      setError('')
+      await downloadFile(`${path}?${q}`, 'list.xlsx')
+    } catch (e) {
+      setError(errorMessage(e, 'Unable to export the list'))
+    }
+  }, [path, query, defaultsKey])
+
+  return {data, rows: data.items, loading, error, reload: load, get, set, clear, filtered, exportXlsx}
 }
 
-type ListState = Pick<ReturnType<typeof usePagedList>, 'get' | 'set' | 'clear' | 'filtered'>
+type ListState = Pick<ReturnType<typeof usePagedList>, 'get' | 'set' | 'clear' | 'filtered'> & {exportXlsx?: () => Promise<void>}
 
 /** Search box that waits until typing pauses before asking the server. */
 export function SearchBox({list, placeholder}: {list: ListState; placeholder: string}) {
@@ -96,6 +109,7 @@ export function ListToolbar({list, children}: {list: ListState; children?: React
   return <div className="listToolbar">
     {children}
     {list.filtered && <button type="button" className="secondary" onClick={list.clear}>{t('Clear filters')}</button>}
+    {list.exportXlsx && <button type="button" className="secondary exportButton" onClick={() => void list.exportXlsx?.()}>{t('Export Excel')}</button>}
   </div>
 }
 

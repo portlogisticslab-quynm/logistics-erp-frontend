@@ -26,3 +26,5 @@
 @media(max-width:900px){.ageTable .tr{grid-template-columns:1fr}}
 .logoPreview{max-width:260px;max-height:90px;object-fit:contain;border:1px solid #d7dfeb;border-radius:9px;padding:8px;background:#fff}.printForm{margin-bottom:6px}
 .settingsForm textarea{font:inherit;border:1px solid #d7dfeb;border-radius:9px;padding:10px}
+.reportTable .tr{grid-template-columns:2fr .6fr 1.2fr 1.2fr 1.2fr .8fr}.reportTable .tr small{display:block;color:#687790}.totalRow{font-weight:800;border-top:2px solid #1f2a3d}.exportButton{margin-left:auto}
+@media(max-width:900px){.reportTable .tr{grid-template-columns:1fr}}
