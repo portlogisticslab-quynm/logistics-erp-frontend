@@ -16,3 +16,7 @@
 @media(max-width:900px){.ratesTable .tr{grid-template-columns:1fr}}
 .vatTable .tr{grid-template-columns:1fr 2.4fr .8fr 1.6fr .8fr}.chargeVatTable .tr{grid-template-columns:.8fr 2fr .8fr 1.6fr .8fr}.tr.muted{opacity:.6}
 @media(max-width:900px){.vatTable .tr,.chargeVatTable .tr{grid-template-columns:1fr}}
+.invoiceForm{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.invoiceForm>small{color:#64748b}
+.lineChoice{border:1px solid #d7dfeb;border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.lineChoice legend{font-weight:600;padding:0 4px}.lineChoice label{display:flex;align-items:center;gap:6px;font-size:14px}
+.invoiceTable .tr>span{display:flex;flex-direction:column;gap:2px}.invoiceTable .tr>span.rowActions{flex-direction:row}

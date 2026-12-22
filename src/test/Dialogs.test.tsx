@@ -98,7 +98,7 @@ describe('Job 360 dialogs (no browser prompt/confirm)', () => {
     await user.click(screen.getByRole('button', {name: 'Record payment'}))
 
     const dialog = screen.getByRole('dialog', {name: 'Record payment for INV-001'})
-    const amount = within(dialog).getByRole('spinbutton') as HTMLInputElement
+    const amount = within(dialog).getByLabelText(/Amount received/) as HTMLInputElement
     expect(amount.value).toBe('3000')
     await user.clear(amount)
     await user.type(amount, '1500')
@@ -107,6 +107,6 @@ describe('Job 360 dialogs (no browser prompt/confirm)', () => {
 
     const [[url, init]] = calls('POST')
     expect(url).toMatch(/\/invoices\/1\/payments$/)
-    expect(JSON.parse(init.body as string)).toEqual({amount: 1500, reference: 'UNC-77'})
+    expect(JSON.parse(init.body as string)).toEqual({paid_amount: 1500, paid_currency: 'USD', reference: 'UNC-77'})
   })
 })

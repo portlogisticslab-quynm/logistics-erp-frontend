@@ -63,7 +63,7 @@ export interface BillRow {
 export interface DashboardSummary {
   customers: number; jobs: number; shipments: number; invoices: number; actual_revenue: Money; actual_cost: Money
   gross_profit: Money; invoiced: Money; payments_received: Money; outstanding_receivables: Money
-  base_currency: string; missing_rates: number
+  credited?: Money; base_currency: string; missing_rates: number
 }
 
 /** Conversion to VND kept on each revenue line, cost line and invoice (null while no rate is known). */
@@ -90,15 +90,31 @@ export interface JobDocument {
   file_size: number; status: string; notes: string | null; created_at: string
 }
 export interface Vat {vat_code?: string | null; vat_rate?: Money | null; vat_amount?: Money | null; vat_amount_vnd?: Money | null}
-export interface RevenueItem extends Fx, Vat {id: number; charge_code: string; description: string | null; amount: Money; currency: string; status: string}
+export interface RevenueItem extends Fx, Vat {
+  id: number; charge_code: string; description: string | null; amount: Money; currency: string; status: string
+  /** Revenue lines only: the invoice or debit note the line is billed on. */
+  invoice_id?: number | null
+}
 export interface CostItem extends RevenueItem {supplier: string | null}
-export interface Invoice extends Fx {id: number; invoice_number: string; amount: Money; currency: string; status: string; due_date: string | null; paid: Money}
+/** A payment: what came into the bank (paid_*) and what it settles on the invoice (amount, invoice currency). */
+export interface Payment {
+  id: number; amount: Money; paid_currency: string | null; paid_amount: Money | null; paid_rate: Money | null
+  paid_vnd: Money | null; fx_diff_vnd: Money | null; reference: string | null; paid_at: string
+}
+export type InvoiceKind = 'INVOICE' | 'DEBIT_NOTE' | 'CREDIT_NOTE'
+export interface Invoice extends Fx {
+  id: number; invoice_number: string; amount: Money; currency: string; status: string; due_date: string | null; paid: Money
+  kind?: InvoiceKind; issue_date?: string | null; vat_amount?: Money | null; total?: Money; vat_amount_vnd?: Money | null
+  total_vnd?: Money | null; credit_of_id?: number | null; reason?: string | null; line_ids?: number[]
+  credited?: Money; outstanding?: Money; payments?: Payment[]
+}
 export interface AuditEntry {id: number; type: string; entity_type: string; entity_id: string; action: string; created_at: string}
 
 export interface Job360Financials {
   actual_revenue: Money; actual_cost: Money; gross_profit: Money; profit_margin_pct: Money
   expected_revenue: Money; expected_cost: Money; expected_profit: Money
   invoiced: Money; payments_received: Money; outstanding_ar: Money
+  credited?: Money; fx_difference?: Money; uninvoiced_lines?: number; uninvoiced_revenue?: Money
   base_currency: string; revenue_by_currency: Record<string, Money>; cost_by_currency: Record<string, Money>
   missing_rates: number; invoices_missing_rates: number
   expected_currency: string; expected_rate: Money | null

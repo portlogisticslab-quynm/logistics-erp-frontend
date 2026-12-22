@@ -4,7 +4,7 @@ import {errorMessage} from '../format'
 import type {CompanySettings} from '../types'
 import {t, tk} from '../i18n'
 
-const DOCS: [string, string][] = [['job', tk('Job')], ['quotation', tk('Quotation')], ['invoice', tk('Invoice')]]
+const DOCS: [string, string][] = [['job', tk('Job')], ['quotation', tk('Quotation')], ['invoice', tk('Invoice')], ['debit_note', tk('Debit note')], ['credit_note', tk('Credit note')]]
 
 export default function Settings() {
   const [s, setS] = useState<CompanySettings | null>(null)
@@ -50,7 +50,7 @@ export default function Settings() {
       <label>{t('Branch code')} <small>{t('used as {BRANCH}; empty = company code {code}', {code: s.company.code})}</small>
         <input value={branch} onChange={e => setBranch(e.target.value)} maxLength={20} placeholder={s.company.code}/>
       </label>
-      {DOCS.map(([key, label]) => <label key={key}>{t('{doc} template', {doc: t(label)})} <small>{t('next:')} <b>{s.preview[key]}</b></small>
+      {DOCS.filter(([key]) => key in s.numbering).map(([key, label]) => <label key={key}>{t('{doc} template', {doc: t(label)})} <small>{t('next:')} <b>{s.preview[key]}</b></small>
         <input aria-label={t('{doc} template', {doc: t(label)})} value={templates[key] || ''} onChange={e => setTemplates({...templates, [key]: e.target.value})} required/>
       </label>)}
       <p className="hint">{t('Tokens: {BRANCH} {MODE} {DIR} {YYYY} {YY} {MM} and one {SEQn} (n = 3 to 9 digits). Each prefix counts on its own, so a template with {YYYY} starts again at 1 every year.')}</p>
