@@ -1,8 +1,16 @@
 import {useCan} from '../../auth'
-import {day, isActive, money} from '../../format'
+import {byCurrency, day, isActive, money, vnd} from '../../format'
+import type {Fx} from '../../types'
 import {MasterDatalist, MasterSelect, useMasterData} from '../../masterData'
 import type {Job360Ctx} from './useJob360'
 import {status, t} from '../../i18n'
+
+/** "100 USD × 25.000 = 2.500.000 VND", or a warning when that day has no rate yet. */
+function Converted({x}: {x: Fx & {amount: string | number; currency: string}}) {
+  if (x.currency === 'VND') return null
+  if (x.amount_vnd == null) return <small className="fxMissing">{t('No exchange rate for {date}', {date: day(x.fx_date)})}</small>
+  return <small className="fx">× {money(x.fx_rate)} = {vnd(x.amount_vnd)}{x.fx_locked ? ` · ${t('rate locked')}` : ''}</small>
+}
 
 export default function FinanceTab(ctx: Job360Ctx) {
   const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay} = ctx
@@ -21,7 +29,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
 
     <div className="two">
       <section>
-        <h3>{t('Revenue')}</h3>
+        <h3>{t('Revenue')} <small>{vnd(f.actual_revenue)}{byCurrency(f.revenue_by_currency) ? ` · ${byCurrency(f.revenue_by_currency)}` : ''}</small></h3>
         {edit && <form className="stack" onSubmit={e => void add('revenue', e)}>
           <MasterSelect name="charge_code" label={t('Revenue charge code')} items={list('charge_code', 'REVENUE')} fallback={['OFR', 'THC', 'DOC']}/>
           <input name="description" placeholder={t('Description')} aria-label={t('Revenue description')}/>
@@ -30,7 +38,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
           <button disabled={!!busy}>{t('Add revenue')}</button>
         </form>}
         {d.revenue_items.map(x => <div className={`compactRow ${x.status === 'VOID' ? 'voided' : ''}`} key={x.id}>
-          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><small>{x.description || '—'} · {status(x.status)}</small></span>
+          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><Converted x={x}/><small>{x.description || '—'} · {status(x.status)}</small></span>
           <span className="rowActions">
             {edit && x.status !== 'VOID' && <button className="secondary" onClick={() => void editRevenue(x)}>{t('Edit')}</button>}
             {voidLine && x.status !== 'VOID' && <button className="warn" onClick={() => void voidItem('revenue-items', x, t('revenue item'))}>{t('Void')}</button>}
@@ -38,7 +46,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
         </div>)}
       </section>
       <section>
-        <h3>{t('Cost')}</h3>
+        <h3>{t('Cost')} <small>{vnd(f.actual_cost)}{byCurrency(f.cost_by_currency) ? ` · ${byCurrency(f.cost_by_currency)}` : ''}</small></h3>
         {edit && <form className="stack" onSubmit={e => void add('cost', e)}>
           <MasterSelect name="charge_code" label={t('Cost charge code')} items={list('charge_code', 'COST')} fallback={['OFR', 'THC', 'DOC']}/>
           <input name="supplier" placeholder={t('Supplier')} aria-label={t('Supplier')} list="suppliers"/>
@@ -49,7 +57,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
           <button disabled={!!busy}>{t('Add cost')}</button>
         </form>}
         {d.cost_items.map(x => <div className={`compactRow ${x.status === 'VOID' ? 'voided' : ''}`} key={x.id}>
-          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><small>{x.supplier || '—'} · {status(x.status)}</small></span>
+          <span><b>{x.charge_code}: {money(x.amount)} {x.currency}</b><Converted x={x}/><small>{x.supplier || '—'} · {status(x.status)}</small></span>
           <span className="rowActions">
             {edit && x.status !== 'VOID' && <button className="secondary" onClick={() => void editCost(x)}>{t('Edit')}</button>}
             {voidLine && x.status !== 'VOID' && <button className="warn" onClick={() => void voidItem('cost-items', x, t('cost item'))}>{t('Void')}</button>}
@@ -71,7 +79,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
         <div className="tr th"><span>{t('Invoice')}</span><span>{t('Amount')}</span><span>{t('Paid')}</span><span>{t('Status')}</span><span>{t('Actions')}</span></div>
         {d.invoices.map(i => <div className={`tr ${i.status === 'VOID' ? 'voided' : ''}`} key={i.id}>
           <span>{i.invoice_number}</span>
-          <span>{money(i.amount)} {i.currency}</span>
+          <span>{money(i.amount)} {i.currency}<Converted x={i}/></span>
           <span>{money(i.paid)}</span>
           <span>{status(i.status)}{i.due_date ? ` · ${t('due')} ${day(i.due_date)}` : ''}</span>
           <span className="rowActions">
@@ -85,8 +93,8 @@ export default function FinanceTab(ctx: Job360Ctx) {
     <div className="cards financeSummary">
       <div className="card"><span>{t('Active Revenue lines')}</span><strong>{d.revenue_items.filter(isActive).length}</strong></div>
       <div className="card"><span>{t('Active Cost lines')}</span><strong>{d.cost_items.filter(isActive).length}</strong></div>
-      <div className="card"><span>{t('Invoiced')}</span><strong>{money(f.invoiced)} {d.job.currency}</strong></div>
-      <div className="card"><span>{t('Outstanding AR')}</span><strong>{money(f.outstanding_ar)} {d.job.currency}</strong></div>
+      <div className="card"><span>{t('Invoiced')}</span><strong>{vnd(f.invoiced)}</strong></div>
+      <div className="card"><span>{t('Outstanding AR')}</span><strong>{vnd(f.outstanding_ar)}</strong></div>
     </div>
   </>
 }
