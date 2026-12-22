@@ -1,5 +1,19 @@
 # Changelog
 
+## V1.0.0-alpha.19 — VAT per charge line
+
+Goes with backend alpha.19 (merge both together).
+
+- Revenue and cost forms have a **VAT** choice (left on "charge code default" the line takes its charge code's VAT
+  code). The edit form changes the VAT code or clears it.
+- Each line shows its VAT ("VAT STD 8%: 160,000 VND") or "No VAT code"; Revenue and Cost headings show
+  before VAT + VAT = total in VND. Job 360 shows revenue including VAT and warns about lines with no VAT code.
+- New **VAT** page (menu): VAT codes and their rates by period (STD 8% until 31/12/2026 then 10%, VAT10, VAT5, VAT0,
+  KCT, KKKNT), a form to add a rate or a new period, and the default VAT code of each charge code with a
+  "to be confirmed by the accountant" mark. Accounting and admins edit; everyone else reads.
+- Quotations take an optional VAT code; the list shows revenue + VAT.
+- 5 new tests (61 in total).
+
 ## V1.0.0-alpha.18 — Multi-currency: everything adds up in VND
 
 Goes with backend alpha.18 (merge both together).

@@ -1,6 +1,6 @@
 import {ReactElement, useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
-import {BriefcaseBusiness, Coins, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
+import {BriefcaseBusiness, Coins, Percent, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import {LangProvider, LangSwitch, t, tk} from './i18n'
@@ -8,6 +8,7 @@ import ChangePassword from './pages/ChangePassword'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
 import ExchangeRates from './pages/ExchangeRates'
+import VatRates from './pages/VatRates'
 import ForgotPassword from './pages/ForgotPassword'
 import Job360 from './pages/job360/Job360'
 import Jobs from './pages/Jobs'
@@ -27,6 +28,7 @@ const LINKS = [
   ['/jobs', tk('Jobs'), BriefcaseBusiness],
   ['/operations', tk('Operations'), Container],
   ['/exchange-rates', tk('Exchange rates'), Coins],
+  ['/vat', tk('VAT'), Percent],
 ] as const
 
 /** Signed-in user and company: shown from the login cache at once, then refreshed from the API. */
@@ -85,6 +87,7 @@ function Shell() {
             <Route path="/jobs/:id" element={<Job360/>}/>
             <Route path="/operations" element={<Operations/>}/>
             <Route path="/exchange-rates" element={<ExchangeRates/>}/>
+            <Route path="/vat" element={<VatRates/>}/>
             <Route path="/users" element={gated(canManageUsers, <UsersPage/>)}/>
             <Route path="/master-data" element={gated(canViewMaster, <MasterData/>)}/>
             <Route path="/settings" element={gated(canEditSettings, <Settings/>)}/>

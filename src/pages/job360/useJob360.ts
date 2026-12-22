@@ -6,6 +6,7 @@ import {type Field, useDialog} from '../../dialog'
 import {t} from '../../i18n'
 import {SHIPMENT_STATUSES} from '../../statuses'
 import type {CostItem, Invoice, Job360Data, RevenueItem, Shipment} from '../../types'
+import {useVatRates, vatOptions} from '../../vat'
 
 export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost' | 'invoice'
 type Fields = Record<string, FormDataEntryValue>
@@ -21,8 +22,9 @@ function requestFor(kind: AddKind, x: Fields): {path: string; body: Record<strin
     case 'container': return {path: 'containers', body: {container_number: x.container_number, seal_number: optional(x.seal_number), container_type: x.container_type || '40HC'}}
     case 'bill': return {path: 'bills', body: {bl_type: x.bl_type, bl_number: x.bl_number, shipper: optional(x.shipper), consignee: optional(x.consignee)}}
     case 'milestone': return {path: 'milestones', body: {event_code: x.event_code, location: optional(x.location), planned_at: optional(x.planned_at), actual_at: optional(x.actual_at), status: x.status || 'PLANNED', notes: optional(x.notes)}}
-    case 'revenue': return {path: 'revenue-items', body: {charge_code: x.charge_code, description: optional(x.description), amount: Number(x.amount), currency: x.currency}}
-    case 'cost': return {path: 'cost-items', body: {charge_code: x.charge_code, supplier: optional(x.supplier), description: optional(x.description), amount: Number(x.amount), currency: x.currency}}
+    // vat_code left out = the charge code's default VAT code
+    case 'revenue': return {path: 'revenue-items', body: {charge_code: x.charge_code, description: optional(x.description), amount: Number(x.amount), currency: x.currency, vat_code: x.vat_code || undefined}}
+    case 'cost': return {path: 'cost-items', body: {charge_code: x.charge_code, supplier: optional(x.supplier), description: optional(x.description), amount: Number(x.amount), currency: x.currency, vat_code: x.vat_code || undefined}}
     case 'invoice': return {path: 'invoices', body: {invoice_number: optional(x.invoice_number), amount: Number(x.amount), currency: x.currency, due_date: optional(x.due_date)}}
   }
 }
@@ -36,6 +38,11 @@ export function useJob360(id: string | undefined) {
   const [error, setError] = useState('')
   const base = `/jobs/${id}`
   const dialog = useDialog()
+  const vatRates = useVatRates()
+  const vatField = (x: RevenueItem): Field => ({
+    name: 'vat_code', label: t('VAT'), type: 'select', value: x.vat_code ?? '',
+    options: [['', t('No VAT code')], ...vatOptions(vatRates)],
+  })
 
   const load = useCallback(async () => {
     try {
@@ -122,12 +129,14 @@ export function useJob360(id: string | undefined) {
   const editRevenue = (x: RevenueItem) => edit('revenue-items', x, t('Edit revenue {code}', {code: x.charge_code}), [
     {name: 'description', label: t('Description'), value: x.description},
     {name: 'amount', label: t('Amount'), type: 'number', step: '0.01', min: 0, value: x.amount, required: true},
+    vatField(x),
   ])
 
   const editCost = (x: CostItem) => edit('cost-items', x, t('Edit cost {code}', {code: x.charge_code}), [
     {name: 'supplier', label: t('Supplier'), value: x.supplier, list: 'suppliers'},
     {name: 'description', label: t('Description'), value: x.description},
     {name: 'amount', label: t('Amount'), type: 'number', step: '0.01', min: 0, value: x.amount, required: true},
+    vatField(x),
   ])
 
   async function remove(kind: string, x: {id: number}, label: string) {
@@ -191,7 +200,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, uploadDoc, download, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, uploadDoc, download, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}
