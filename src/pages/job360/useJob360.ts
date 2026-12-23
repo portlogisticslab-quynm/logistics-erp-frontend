@@ -5,7 +5,7 @@ import {errorMessage, money} from '../../format'
 import {type Field, useDialog} from '../../dialog'
 import {t} from '../../i18n'
 import {SHIPMENT_STATUSES} from '../../statuses'
-import type {CostItem, GeneratedDocument, Invoice, Job360Data, PrintTemplate, PurchaseInvoice, RevenueItem, Shipment} from '../../types'
+import type {CostItem, GeneratedDocument, Invoice, Job360Data, Payment, PrintTemplate, PurchaseInvoice, RevenueItem, Shipment} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 
 export type AddKind = 'shipment' | 'booking' | 'cargo' | 'container' | 'bill' | 'milestone' | 'revenue' | 'cost'
@@ -150,6 +150,17 @@ export function useJob360(id: string | undefined) {
     await run(`void-${kind}-${x.id}`, () => send(`${kind}/${x.id}/void`, 'POST'), t('{item} voided.', {item: label}))
   }
 
+  /** Reverse a payment typed by mistake (customer or supplier). It stays listed, struck through. */
+  async function reversePayment(inv: {id: number; invoice_number: string}, p: Payment, supplier = false) {
+    const values = await dialog.form(t('Reverse payment of {amount} on {no}', {amount: money(p.amount), no: inv.invoice_number}), [
+      {name: 'reason', label: t('Reason (at least 3 characters)'), required: true},
+    ], t('Reverse payment'))
+    if (!values) return
+    if (values.reason.trim().length < 3) { setError(t('Enter a reason of at least 3 characters.')); return }
+    const path = `${supplier ? 'purchase-invoices' : 'invoices'}/${inv.id}/payments/${p.id}/void`
+    await run(`reverse-${p.id}`, () => send(path, 'POST', {reason: values.reason.trim()}), t('Payment reversed.'))
+  }
+
   async function cleanup() {
     const ok = await dialog.confirm(t('Clean exact duplicates'), t('Find exact duplicate revenue and cost rows and void all copies except the first?'), {submit: t('Clean up')})
     if (!ok) return
@@ -288,7 +299,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, closeJob, reopenJob, reload: load, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, reversePayment, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, closeJob, reopenJob, reload: load, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}

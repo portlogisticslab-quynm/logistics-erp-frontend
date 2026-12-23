@@ -37,7 +37,7 @@ function Converted({x}: {x: Fx & {amount: string | number; currency: string}}) {
 }
 
 export default function FinanceTab(ctx: Job360Ctx) {
-  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote, recordPurchase, generate} = ctx
+  const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, reversePayment, issueInvoice, creditNote, recordPurchase, generate} = ctx
   const can = useCan()
   const {user} = useSession()
   const [einvoiceOf, setEinvoiceOf] = useState<Invoice | null>(null)
@@ -45,6 +45,8 @@ export default function FinanceTab(ctx: Job360Ctx) {
   const edit = can('finance.edit')
   const voidLine = can('finance.void')
   const voidInvoice = can('invoice.void')
+  // reversing a payment changes the Job's numbers: not on a closed Job (reopen it first)
+  const reverse = voidInvoice && d.job.closing_status !== 'CLOSED'
   const print = can('document.edit')
   const list = useMasterData()
   const currencies = list('currency')
@@ -65,6 +67,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
     <div className="two">
       <section>
         <h3>{t('Revenue')} <small>{totalsLine(f.actual_revenue, f.revenue_vat, f.revenue_total)}{byCurrency(f.revenue_by_currency) ? ` · ${byCurrency(f.revenue_by_currency)}` : ''}</small></h3>
+        {Number(f.credited_revenue ?? 0) !== 0 && <small className="muted">{t('Lines {lines} less credit notes {credit} (before VAT)', {lines: vnd(f.revenue_lines ?? 0), credit: vnd(f.credited_revenue ?? 0)})}</small>}
         {edit && <form className="stack" onSubmit={e => void add('revenue', e)}>
           <MasterSelect name="charge_code" label={t('Revenue charge code')} items={list('charge_code', 'REVENUE')} fallback={['OFR', 'THC', 'DOC']}/>
           <input name="description" placeholder={t('Description')} aria-label={t('Revenue description')}/>
@@ -132,6 +135,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
         {d.invoices.map(i => <InvoiceRow key={i.id} i={i} numbers={numbers} edit={edit} voidInvoice={voidInvoice}
           onPrint={print ? () => void generate('debit_note', i.id) : undefined} printing={busy === 'generate'}
           onPay={() => void pay(i, currencyCodes)} onCredit={() => void creditNote(i)} onVoid={() => void voidItem('invoices', i, t('invoice'))}
+          onReverse={reverse ? p => void reversePayment(i, p) : undefined}
           onEInvoice={einvoice ? () => setEinvoiceOf(i) : undefined}/>)}
       </div>
     </section>
@@ -163,7 +167,8 @@ export default function FinanceTab(ctx: Job360Ctx) {
         <div className="tr th"><span>{t('Supplier invoice')}</span><span>{t('Amount')}</span><span>{t('Paid')}</span><span>{t('Status')}</span><span>{t('Actions')}</span></div>
         {purchases.length === 0 && <div className="tr"><span>{t('No supplier invoices yet')}</span></div>}
         {purchases.map(p => <PurchaseRow key={p.id} p={p} edit={edit} voidInvoice={voidInvoice}
-          onPay={() => void pay(p, currencyCodes, true)} onVoid={() => void voidItem('purchase-invoices', p, t('supplier invoice'))}/>)}
+          onPay={() => void pay(p, currencyCodes, true)} onVoid={() => void voidItem('purchase-invoices', p, t('supplier invoice'))}
+          onReverse={reverse ? x => void reversePayment(p, x, true) : undefined}/>)}
       </div>
     </section>
 
@@ -183,20 +188,25 @@ export default function FinanceTab(ctx: Job360Ctx) {
 }
 
 /** "1,300,000 VND → 50 USD · exchange difference +50,000 VND · VCB 123" */
-function PaymentLine({p, currency}: {p: Payment; currency: string}) {
+function PaymentLine({p, currency, onReverse}: {p: Payment; currency: string; onReverse?: (p: Payment) => void}) {
   const received = p.paid_currency && p.paid_currency !== currency ? `${money(p.paid_amount ?? 0)} ${p.paid_currency} → ` : ''
   const diff = Number(p.fx_diff_vnd ?? 0)
-  return <small className="fx">
-    {day(p.paid_at.slice(0, 10))}: {received}{money(p.amount)} {currency}
-    {diff !== 0 ? ` · ${t('exchange difference {amount}', {amount: `${diff > 0 ? '+' : ''}${vnd(diff)}`})}` : ''}
-    {p.reference ? ` · ${p.reference}` : ''}
+  const reversed = !!p.voided_at
+  return <small className={`fx paymentLine ${reversed ? 'reversed' : ''}`}>
+    <span className="paymentText">
+      {day(p.paid_at.slice(0, 10))}: {received}{money(p.amount)} {currency}
+      {diff !== 0 ? ` · ${t('exchange difference {amount}', {amount: `${diff > 0 ? '+' : ''}${vnd(diff)}`})}` : ''}
+      {p.reference ? ` · ${p.reference}` : ''}
+    </span>
+    {reversed && <em> {t('reversed: {reason}', {reason: p.void_reason ?? ''})}</em>}
+    {!reversed && onReverse && <button type="button" className="linkButton" onClick={() => onReverse(p)}>{t('Reverse')}</button>}
   </small>
 }
 
-function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onPrint, printing, onEInvoice}: {
+function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onPrint, printing, onEInvoice, onReverse}: {
   i: Invoice; numbers: Map<number, string>; edit: boolean; voidInvoice: boolean
   onPay: () => void; onCredit: () => void; onVoid: () => void; onPrint?: () => void; printing?: boolean
-  onEInvoice?: () => void
+  onEInvoice?: () => void; onReverse?: (p: Payment) => void
 }) {
   // A real e-invoice still in force: void it only after it is cancelled in meInvoice
   const legal = !!i.einvoice && !i.einvoice.simulated && ['PENDING', 'WAITING_CODE', 'ISSUED', 'UNKNOWN'].includes(i.einvoice.status)
@@ -219,7 +229,7 @@ function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onP
       {credit ? '—' : money(i.paid)}
       {!credit && Number(i.credited ?? 0) > 0 && <small>{t('credited {amount}', {amount: money(i.credited ?? 0)})}</small>}
       {!credit && live && <small>{t('outstanding {amount}', {amount: money(outstanding)})}</small>}
-      {(i.payments ?? []).map(p => <PaymentLine key={p.id} p={p} currency={i.currency}/>)}
+      {(i.payments ?? []).map(p => <PaymentLine key={p.id} p={p} currency={i.currency} onReverse={live ? onReverse : undefined}/>)}
     </span>
     <span>{status(i.status)}{i.due_date ? ` · ${t('due')} ${day(i.due_date)}` : ''}{i.einvoice && <EInvoiceBadge e={i.einvoice}/>}</span>
     <span className="rowActions">
@@ -232,8 +242,9 @@ function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onP
   </div>
 }
 
-function PurchaseRow({p, edit, voidInvoice, onPay, onVoid}: {
+function PurchaseRow({p, edit, voidInvoice, onPay, onVoid, onReverse}: {
   p: PurchaseInvoice; edit: boolean; voidInvoice: boolean; onPay: () => void; onVoid: () => void
+  onReverse?: (x: Payment) => void
 }) {
   const live = p.status !== 'VOID'
   const owed = Number(p.outstanding)
@@ -247,7 +258,7 @@ function PurchaseRow({p, edit, voidInvoice, onPay, onVoid}: {
     <span>
       {money(p.paid)}
       {live && <small>{t('owed {amount}', {amount: money(owed)})}</small>}
-      {p.payments.map(x => <PaymentLine key={x.id} p={x} currency={p.currency}/>)}
+      {p.payments.map(x => <PaymentLine key={x.id} p={x} currency={p.currency} onReverse={live ? onReverse : undefined}/>)}
     </span>
     <span>{status(p.status)}{p.due_date ? ` · ${t('due')} ${day(p.due_date)}` : ''}</span>
     <span className="rowActions">
