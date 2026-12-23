@@ -1,7 +1,7 @@
 import {FormEvent, useCallback, useEffect, useState} from 'react'
 import {api, fetchBlob, uploadApi} from '../api'
 import {errorMessage} from '../format'
-import type {CompanyProfile, CompanySettings, ReminderSettings} from '../types'
+import type {CompanyProfile, CompanySettings, EInvoiceSettings, ReminderSettings} from '../types'
 import {t, tk} from '../i18n'
 
 type ProfileField = Exclude<keyof CompanyProfile, 'has_logo'>
@@ -18,6 +18,8 @@ export default function Settings() {
   const [templates, setTemplates] = useState<Record<string, string>>({})
   const [profile, setProfile] = useState<Record<ProfileField, string>>({} as Record<ProfileField, string>)
   const [reminders, setReminders] = useState<ReminderSettings>({enabled: true, cutoff_days: 2, due_days: 3})
+  const [einv, setEinv] = useState<EInvoiceSettings | null>(null)
+  const [einvPassword, setEinvPassword] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -27,6 +29,8 @@ export default function Settings() {
     setBranch(data.branch_code || '')
     setTemplates(data.numbering)
     if (data.reminders) setReminders(data.reminders)
+    setEinv(data.einvoice ?? null)
+    setEinvPassword('')
     const p = data.profile
     setProfile({legal_name: p?.legal_name || '', address: p?.address || '', tax_code: p?.tax_code || '', phone: p?.phone || '',
       email: p?.email || '', website: p?.website || '', bank_details: p?.bank_details || ''})
@@ -47,12 +51,29 @@ export default function Settings() {
     void loadLogo()
   }, [loadLogo])
 
+  /** The password goes only when typed (empty field = keep the saved one); it is never shown again. */
+  function einvoiceBody() {
+    if (!einv) return undefined
+    return {series: einv.series ?? '', username: einv.username ?? '', send_email: einv.send_email, ...(einvPassword ? {password: einvPassword} : {})}
+  }
+
+  async function testEInvoice() {
+    setError('')
+    setNotice('')
+    try {
+      const r = await api<{message: string}>('/settings/einvoice/test', {method: 'POST'})
+      setNotice(t(r.message))
+    } catch (err) {
+      setError(errorMessage(err, 'Unable to connect to meInvoice'))
+    }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     setError('')
     setNotice('')
     try {
-      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates, profile, reminders})}))
+      show(await api<CompanySettings>('/settings', {method: 'PUT', body: JSON.stringify({branch_code: branch, numbering: templates, profile, reminders, einvoice: einvoiceBody()})}))
       setNotice(t('Settings saved.'))
     } catch (err) {
       setError(errorMessage(err, 'Unable to save settings'))
@@ -125,6 +146,22 @@ export default function Settings() {
       <label>{t('Days before an invoice is due')}
         <input type="number" aria-label={t('Days before an invoice is due')} min={0} max={30} value={reminders.due_days} onChange={e => setReminders({...reminders, due_days: Number(e.target.value)})}/>
       </label>
+      {einv && <>
+        <h3>{t('E-invoices (MISA meInvoice)')}</h3>
+        {einv.mode === 'off' && <p className="hint">{t('E-invoices are not turned on on this server (EINVOICE_BACKEND).')}</p>}
+        {einv.mode === 'simulated' && <p className="simBanner">{t('SIMULATED mode: nothing is sent to MISA meInvoice and invoices have no legal value.')}</p>}
+        <label>{t('Invoice series')} <small>{t('registered with the tax office, e.g. 1C26TYY')}</small>
+          <input aria-label={t('Invoice series')} value={einv.series ?? ''} maxLength={20} placeholder="1C26TYY" onChange={e => setEinv({...einv, series: e.target.value.toUpperCase()})}/>
+        </label>
+        <label>{t('meInvoice user')}
+          <input aria-label={t('meInvoice user')} value={einv.username ?? ''} maxLength={120} autoComplete="off" onChange={e => setEinv({...einv, username: e.target.value})}/>
+        </label>
+        <label>{t('meInvoice password')} <small>{einv.has_password ? t('saved; leave empty to keep it') : t('not saved yet')}</small>
+          <input aria-label={t('meInvoice password')} type="password" value={einvPassword} maxLength={200} autoComplete="new-password" onChange={e => setEinvPassword(e.target.value)}/>
+        </label>
+        <label className="check checkRow"><input type="checkbox" checked={einv.send_email} onChange={e => setEinv({...einv, send_email: e.target.checked})}/> {t('meInvoice e-mails the invoice to the customer')}</label>
+        {einv.mode !== 'off' && <button type="button" className="secondary" onClick={() => void testEInvoice()}>{t('Test the connection')}</button>}
+      </>}
       <button>{t('Save settings')}</button>
     </form>
     <form className="stack settingsForm" onSubmit={e => void uploadLogo(e)}>

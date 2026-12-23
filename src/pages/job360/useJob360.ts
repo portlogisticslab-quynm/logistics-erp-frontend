@@ -288,7 +288,7 @@ export function useJob360(id: string | undefined) {
     }
   }
 
-  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, closeJob, reopenJob, dialog: dialog.element}
+  return {d, vatRates, busy, loading, message, error, add, edit, editShipment, editRevenue, editCost, remove, voidItem, cleanup, pay, issueInvoice, creditNote, recordPurchase, uploadDoc, download, generate, closeJob, reopenJob, reload: load, dialog: dialog.element}
 }
 
 export type Job360Ctx = ReturnType<typeof useJob360> & {d: Job360Data}

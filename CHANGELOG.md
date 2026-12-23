@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0-alpha.26 — E-invoices through MISA meInvoice (simulated until an account exists)
+
+Goes with backend alpha.26 (merge both together).
+
+- Job 360 → Finance: an **E-invoice** button on each invoice (users with `einvoice.issue`, when the server has
+  e-invoices on). The dialog previews buyer, lines, VAT rates, total and total in words, lists what still blocks
+  issuing, asks before issuing, shows number, tax office code and lookup code, and checks the status again.
+- Simulated mode is marked everywhere (banner in the dialog and Settings, "SIMULATED" tag on the invoice row).
+- Void is hidden while a real e-invoice is in force (cancel it in meInvoice first).
+- Settings: e-invoice series, meInvoice user and password (write-only), e-mail to the customer, connection test.
+- Customers: legal name and address on the edit form. 3 new tests (80 in total).
+
 ## V1.0.0-alpha.24 — Job closing and e-mail reminder settings
 
 Goes with backend alpha.24 (merge both together).

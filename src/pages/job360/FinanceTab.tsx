@@ -1,10 +1,12 @@
-import {useCan} from '../../auth'
+import {useState} from 'react'
+import {useCan, useSession} from '../../auth'
 import {byCurrency, day, isActive, money, vnd} from '../../format'
 import type {Fx, Invoice, Payment, PurchaseInvoice, RevenueItem} from '../../types'
 import {useVatRates, vatOptions} from '../../vat'
 import {MasterDatalist, MasterSelect, useMasterData} from '../../masterData'
 import type {Job360Ctx} from './useJob360'
 import {status, t} from '../../i18n'
+import {EInvoiceBadge, EInvoiceDialog} from './EInvoice'
 
 /** "100 USD × 25.000 = 2.500.000 VND", or a warning when that day has no rate yet. */
 /** "VAT 8%: 160,000 VND" (or in the line currency while no rate), or a warning when no VAT code is chosen. */
@@ -37,6 +39,9 @@ function Converted({x}: {x: Fx & {amount: string | number; currency: string}}) {
 export default function FinanceTab(ctx: Job360Ctx) {
   const {d, busy, add, cleanup, editRevenue, editCost, voidItem, pay, issueInvoice, creditNote, recordPurchase, generate} = ctx
   const can = useCan()
+  const {user} = useSession()
+  const [einvoiceOf, setEinvoiceOf] = useState<Invoice | null>(null)
+  const einvoice = can('einvoice.issue') && !!user?.einvoice_mode && user.einvoice_mode !== 'off'
   const edit = can('finance.edit')
   const voidLine = can('finance.void')
   const voidInvoice = can('invoice.void')
@@ -126,7 +131,8 @@ export default function FinanceTab(ctx: Job360Ctx) {
         <div className="tr th"><span>{t('Invoice')}</span><span>{t('Amount')}</span><span>{t('Paid')}</span><span>{t('Status')}</span><span>{t('Actions')}</span></div>
         {d.invoices.map(i => <InvoiceRow key={i.id} i={i} numbers={numbers} edit={edit} voidInvoice={voidInvoice}
           onPrint={print ? () => void generate('debit_note', i.id) : undefined} printing={busy === 'generate'}
-          onPay={() => void pay(i, currencyCodes)} onCredit={() => void creditNote(i)} onVoid={() => void voidItem('invoices', i, t('invoice'))}/>)}
+          onPay={() => void pay(i, currencyCodes)} onCredit={() => void creditNote(i)} onVoid={() => void voidItem('invoices', i, t('invoice'))}
+          onEInvoice={einvoice ? () => setEinvoiceOf(i) : undefined}/>)}
       </div>
     </section>
 
@@ -172,6 +178,7 @@ export default function FinanceTab(ctx: Job360Ctx) {
       {Number(f.supplier_invoiced ?? 0) !== 0 && <div className="card"><span>{t('Owed to suppliers')}</span><strong>{vnd(f.outstanding_ap ?? 0)}</strong><small>{t('billed {amount}', {amount: vnd(f.supplier_invoiced ?? 0)})}</small></div>}
       {(f.uninvoiced_lines ?? 0) > 0 && <div className="card"><span>{t('Not yet invoiced')}</span><strong>{vnd(f.uninvoiced_revenue ?? 0)}</strong><small>{t('{n} line(s)', {n: f.uninvoiced_lines ?? 0})}</small></div>}
     </div>
+    {einvoiceOf && <EInvoiceDialog jobId={d.job.id} invoice={einvoiceOf} onClose={() => setEinvoiceOf(null)} onChanged={() => void ctx.reload()}/>}
   </>
 }
 
@@ -186,10 +193,13 @@ function PaymentLine({p, currency}: {p: Payment; currency: string}) {
   </small>
 }
 
-function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onPrint, printing}: {
+function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onPrint, printing, onEInvoice}: {
   i: Invoice; numbers: Map<number, string>; edit: boolean; voidInvoice: boolean
   onPay: () => void; onCredit: () => void; onVoid: () => void; onPrint?: () => void; printing?: boolean
+  onEInvoice?: () => void
 }) {
+  // A real e-invoice still in force: void it only after it is cancelled in meInvoice
+  const legal = !!i.einvoice && !i.einvoice.simulated && ['PENDING', 'WAITING_CODE', 'ISSUED', 'UNKNOWN'].includes(i.einvoice.status)
   const credit = i.kind === 'CREDIT_NOTE'
   const live = i.status !== 'VOID'
   const outstanding = Number(i.outstanding ?? Number(i.amount) - Number(i.paid))
@@ -211,12 +221,13 @@ function InvoiceRow({i, numbers, edit, voidInvoice, onPay, onCredit, onVoid, onP
       {!credit && live && <small>{t('outstanding {amount}', {amount: money(outstanding)})}</small>}
       {(i.payments ?? []).map(p => <PaymentLine key={p.id} p={p} currency={i.currency}/>)}
     </span>
-    <span>{status(i.status)}{i.due_date ? ` · ${t('due')} ${day(i.due_date)}` : ''}</span>
+    <span>{status(i.status)}{i.due_date ? ` · ${t('due')} ${day(i.due_date)}` : ''}{i.einvoice && <EInvoiceBadge e={i.einvoice}/>}</span>
     <span className="rowActions">
+      {onEInvoice && (i.kind ?? 'INVOICE') === 'INVOICE' && (live || i.einvoice) && <button className="secondary" onClick={onEInvoice}>{t('E-invoice')}</button>}
       {onPrint && live && !credit && <button className="secondary" disabled={printing} onClick={onPrint}>{t('Print debit note')}</button>}
       {edit && live && !credit && outstanding > 0 && <button onClick={onPay}>{t('Record payment')}</button>}
       {edit && live && !credit && outstanding > 0 && <button className="secondary" onClick={onCredit}>{t('Credit note')}</button>}
-      {voidInvoice && live && Number(i.paid) === 0 && <button className="warn" onClick={onVoid}>{t('Void')}</button>}
+      {voidInvoice && live && !legal && Number(i.paid) === 0 && <button className="warn" onClick={onVoid}>{t('Void')}</button>}
     </span>
   </div>
 }

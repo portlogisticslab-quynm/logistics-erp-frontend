@@ -5,13 +5,15 @@ export interface Company {id: number; code: string; name: string}
 export type Permission =
   | 'dashboard.view' | 'customer.view' | 'customer.edit' | 'quotation.view' | 'quotation.edit' | 'quotation.approve'
   | 'quotation.convert' | 'job.view' | 'job.view_all' | 'operations.edit' | 'document.edit' | 'finance.edit'
-  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view' | 'report.view' | 'job.close' | 'job.reopen'
+  | 'finance.void' | 'invoice.void' | 'user.manage' | 'masterdata.view' | 'masterdata.edit' | 'settings.edit' | 'ledger.view' | 'report.view' | 'job.close' | 'job.reopen' | 'einvoice.issue'
   | 'fx.edit' | 'vat.edit'
 export const ROLES = ['admin', 'manager', 'sales', 'ops', 'accounting', 'viewer'] as const
 export type Role = typeof ROLES[number]
 export interface User {
   id: number; email: string; full_name: string; role: string; company?: Company
   permissions?: Permission[]; must_change_password?: boolean
+  /** off | simulated | meinvoice: whether e-invoice buttons are shown (server setting). */
+  einvoice_mode?: EInvoiceMode
 }
 export interface ManagedUser {
   id: number; email: string; full_name: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string
@@ -22,6 +24,8 @@ export interface LoginEvent {id: number; email: string; ip: string | null; succe
 export interface Customer {
   id: number; code: string; name: string; email: string | null; phone: string | null
   tax_code: string | null; payment_terms: string | null; credit_limit: Money; created_at: string
+  /** Buyer on e-invoices: full registered name (empty = name) and address. */
+  legal_name?: string | null; address?: string | null
 }
 
 export type MasterKind = 'port' | 'carrier' | 'supplier' | 'charge_code' | 'container_type' | 'currency'
@@ -33,10 +37,15 @@ export interface CompanyProfile {
 }
 
 export interface ReminderSettings { enabled: boolean; cutoff_days: number; due_days: number }
+export type EInvoiceMode = 'off' | 'simulated' | 'meinvoice'
+/** meInvoice settings of the company; the password is never sent back (has_password). */
+export interface EInvoiceSettings {
+  mode: EInvoiceMode; series: string | null; username: string | null; has_password: boolean; send_email: boolean
+}
 
 export interface CompanySettings {
   company: Company; profile: CompanyProfile; branch_code: string | null; numbering: Record<string, string>
-  preview: Record<string, string>; reminders?: ReminderSettings
+  preview: Record<string, string>; reminders?: ReminderSettings; einvoice?: EInvoiceSettings
 }
 
 export interface ClosingItem { key: string; label: string; blocking: boolean; ok: boolean; count: number }
@@ -144,7 +153,22 @@ export interface Invoice extends Fx {
   id: number; invoice_number: string; amount: Money; currency: string; status: string; due_date: string | null; paid: Money
   kind?: InvoiceKind; issue_date?: string | null; vat_amount?: Money | null; total?: Money; vat_amount_vnd?: Money | null
   total_vnd?: Money | null; credit_of_id?: number | null; reason?: string | null; line_ids?: number[]
-  credited?: Money; outstanding?: Money; payments?: Payment[]
+  credited?: Money; outstanding?: Money; payments?: Payment[]; einvoice?: EInvoice | null
+}
+/** E-invoice of an invoice. status: PENDING | WAITING_CODE | ISSUED | FAILED | UNKNOWN | CANCELLED. */
+export interface EInvoice {
+  status: string; simulated: boolean; series: string | null; number: string | null; code: string | null
+  lookup_code: string | null; date: string | null; error: string | null; issued_at: string | null
+}
+export interface EInvoicePreview {
+  mode: EInvoiceMode; problems: string[]; warnings: string[]; can_issue: boolean; einvoice: EInvoice | null
+  invoice: {
+    series: string | null; date: string | null; currency: string | null; exchange_rate: number | null
+    buyer: {name: string | null; tax_code: string | null; address: string | null; email: string | null}
+    lines: {name: string; amount: number; vat_rate: string; vat_amount: number}[]
+    total_before_vat: number | null; total_vat: number | null; total: number | null; total_in_words: string | null
+    send_email: boolean
+  }
 }
 export interface AuditEntry {id: number; type: string; entity_type: string; entity_id: string; action: string; created_at: string}
 
