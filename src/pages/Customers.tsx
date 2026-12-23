@@ -34,6 +34,8 @@ export default function Customers() {
       {name: 'email', label: t('Email'), value: c.email},
       {name: 'phone', label: t('Phone'), value: c.phone},
       {name: 'tax_code', label: t('Tax code'), value: c.tax_code},
+      {name: 'legal_name', label: t('Legal name (on e-invoices)'), value: c.legal_name ?? null},
+      {name: 'address', label: t('Address'), value: c.address ?? null},
       {name: 'payment_terms', label: t('Payment terms'), value: c.payment_terms},
     ]
     const values = await dialog.form(t('Edit customer {code}', {code: c.code}), fields)
