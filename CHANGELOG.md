@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.0.0-alpha.27 — Export to MISA
+
+Goes with backend alpha.27 (merge both together).
+
+- Reports page: an **Export to MISA** box for users with `ledger.view` (admin, manager, accounting). Pick a month and
+  download the sales vouchers file for MISA (Bán hàng → Nhập từ Excel). After the download the page shows how many
+  vouchers, rows and credit notes are in the file, and how many rows need checking (see the file's Note column).
+- `downloadFile` returns the response headers. 1 new test (81 in total).
+
 ## V1.0.0-alpha.26 — E-invoices through MISA meInvoice (simulated until an account exists)
 
 Goes with backend alpha.26 (merge both together).

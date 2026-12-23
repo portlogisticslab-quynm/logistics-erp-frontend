@@ -113,9 +113,9 @@ export async function fetchBlob(path: string): Promise<Blob | null> {
 
 /**
  * Download a file the API returns directly (e.g. a quotation PDF): fetched with the access token, then saved under
- * the name from Content-Disposition (or `fallbackName`).
+ * the name from Content-Disposition (or `fallbackName`). Returns the response headers (e.g. export counts).
  */
-export async function downloadFile(path: string, fallbackName: string) {
+export async function downloadFile(path: string, fallbackName: string): Promise<Headers> {
   const r = await send(path, {method: 'GET'})
   if (!r.ok) await fail(r)
   const blob = await r.blob()
@@ -130,6 +130,7 @@ export async function downloadFile(path: string, fallbackName: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
+  return r.headers
 }
 
 /** Sign out: revoke the refresh cookie on the server, then forget the local session. */
