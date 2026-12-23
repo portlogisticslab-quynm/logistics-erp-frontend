@@ -36,6 +36,12 @@ describe('reports and Excel exports', () => {
     fetchMock = vi.fn(async (url: string) => {
       const u = new URL(url)
       if (u.pathname.endsWith('/auth/me')) return jsonResponse(me)
+      if (u.pathname.endsWith('/reports/misa-sales')) {
+        return new Response('xlsx', {status: 200, headers: {
+          'Content-Disposition': `attachment; filename="misa-ban-hang_${u.searchParams.get('date_from')?.replace(/-/g, '')}.xlsx"`,
+          'X-Export-Summary': 'vouchers=3,rows=5,credit_notes=1,rows_with_notes=2',
+        }})
+      }
       if (u.searchParams.get('format') === 'xlsx') {
         const name = u.pathname.split('/').pop()
         return new Response('xlsx', {status: 200, headers: {'Content-Disposition': `attachment; filename="${name}_20261222-1200.xlsx"`}})
@@ -90,5 +96,25 @@ describe('reports and Excel exports', () => {
     expect(exported).not.toContain('page=')
     expect(downloads).toEqual(['jobs_20261222-1200.xlsx'])
     expect(screen.queryByRole('link', {name: 'Reports'})).toBeNull()
+  })
+
+  it('downloads the MISA file of a month for accounting roles only', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/reports']}><App/></MemoryRouter>)
+    const month = await screen.findByLabelText('Month')
+    await user.clear(month)
+    await user.type(month, '2026-02')
+    await user.click(screen.getByRole('button', {name: 'Download MISA file'}))
+    expect(urls().some(u => u.includes('/reports/misa-sales?date_from=2026-02-01&date_to=2026-02-28'))).toBe(true)
+    expect(downloads).toEqual(['misa-ban-hang_20260201.xlsx'])
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toContain('3 voucher(s), 5 row(s), 1 credit note(s).')
+    expect(status.textContent).toContain('2 row(s) to check')
+    cleanup()
+
+    me = makeUser('sales', ['report.view', 'job.view'])
+    render(<MemoryRouter initialEntries={['/reports']}><App/></MemoryRouter>)
+    await screen.findByText('HPH-SEA-EXP-0001')
+    expect(screen.queryByRole('button', {name: 'Download MISA file'})).toBeNull()
   })
 })

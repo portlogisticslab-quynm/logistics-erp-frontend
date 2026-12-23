@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {api, downloadFile} from '../api'
+import {useCan} from '../auth'
 import {errorMessage, money, vnd} from '../format'
 import type {ProfitReport, VolumeReport} from '../types'
 import {status, t, tk} from '../i18n'
@@ -12,8 +13,58 @@ const GROUPS: Record<Kind, [string, string][]> = {
   volume: [['month', tk('Month')], ['customer', tk('Customer')], ['route', tk('Route')], ['mode', tk('Mode')]],
 }
 
+function lastMonth() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Invoices of a month as an Excel file of sales vouchers to import into MISA (accounting roles). */
+function MisaExport() {
+  const [month, setMonth] = useState(lastMonth)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState<Record<string, string> | null>(null)
+
+  async function download() {
+    const [y, m] = month.split('-').map(Number)
+    if (!y || !m) return
+    const last = new Date(y, m, 0).getDate()
+    const from = `${month}-01`
+    const to = `${month}-${String(last).padStart(2, '0')}`
+    setBusy(true); setError(''); setDone(null)
+    try {
+      const headers = await downloadFile(`/reports/misa-sales?date_from=${from}&date_to=${to}`, `misa-${month}.xlsx`)
+      const summary = headers.get('X-Export-Summary') || ''
+      setDone(Object.fromEntries(summary.split(',').filter(Boolean).map(kv => kv.split('='))))
+    } catch (e) {
+      setError(errorMessage(e, 'Unable to export the list'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="card misaExport">
+    <div>
+      <h3>{t('Export to MISA')}</h3>
+      <p>{t('Invoices and debit notes of the month as sales vouchers for MISA (Sales → Import from Excel). Accounts 131 / 5113 / 33311. Credit notes are on a separate sheet to enter by hand.')}</p>
+    </div>
+    <div className="misaExportActions">
+      <label className="dateFilter">{t('Month')}<input type="month" aria-label={t('Month')} value={month} onChange={e => setMonth(e.target.value)}/></label>
+      <button type="button" disabled={busy || !month} onClick={() => void download()}>{busy ? t('Exporting…') : t('Download MISA file')}</button>
+    </div>
+    {error && <div className="error">{error}</div>}
+    {done && <div className="notice" role="status">
+      {t('{vouchers} voucher(s), {rows} row(s), {credit} credit note(s).', {vouchers: done.vouchers ?? '0', rows: done.rows ?? '0', credit: done.credit_notes ?? '0'})}
+      {Number(done.rows_with_notes) > 0 && <> {t('{n} row(s) to check before importing: see the Note column.', {n: done.rows_with_notes})}</>}
+    </div>}
+  </div>
+}
+
 /** Profit (VND before VAT) and volume (Jobs, containers, TEU) of the Jobs created in a period. */
 export default function Reports() {
+  const can = useCan()
   const [kind, setKind] = useState<Kind>('profit')
   const [groupBy, setGroupBy] = useState('job')
   const [filters, setFilters] = useState({date_from: '', date_to: '', mode: '', direction: ''})
@@ -60,6 +111,7 @@ export default function Reports() {
         <p>{t('Jobs created in the period. Profit in VND before VAT, at the exchange rate of each line.')}</p>
       </div>
     </div>
+    {can('ledger.view') && <MisaExport/>}
     {error && <div className="error">{error}</div>}
     <div className="listToolbar">
       <div className="jobTabs opTabs">
