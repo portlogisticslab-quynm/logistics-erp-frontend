@@ -42,7 +42,7 @@ export function status(code: string | null | undefined): string {
 const VI_STATUS: Record<string, string> = {
   DRAFT: 'Nháp', APPROVED: 'Đã duyệt', WON: 'Đã chốt', LOST: 'Không chốt', CANCELLED: 'Đã hủy',
   OPEN: 'Đang mở', CLOSED: 'Đã đóng', ACTIVE: 'Hiệu lực', VOID: 'Đã hủy bỏ', DELETED: 'Đã xóa',
-  MISSING: 'Thiếu chứng từ', COMPLETE: 'Đủ chứng từ', NOT_COSTED: 'Chưa có chi phí', COSTED: 'Đã có chi phí',
+  MISSING: 'Thiếu chứng từ', COMPLETE: 'Đủ chứng từ', TO_CHECK: 'Chứng từ cần kiểm tra', NOT_COSTED: 'Chưa có chi phí', COSTED: 'Đã có chi phí',
   INVOICED: 'Đã xuất hóa đơn', PARTIALLY_PAID: 'Thu một phần', PAID: 'Đã thu đủ', ISSUED: 'Đã phát hành', CREDITED: 'Đã giảm trừ hết',
   INVOICE: 'Hóa đơn', DEBIT_NOTE: 'Debit note', CREDIT_NOTE: 'Credit note',
   BOOKED: 'Đã đặt chỗ', DEPARTED: 'Đã khởi hành', IN_TRANSIT: 'Đang vận chuyển', ARRIVED: 'Đã đến',

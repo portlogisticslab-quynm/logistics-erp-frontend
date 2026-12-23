@@ -17,10 +17,13 @@ const data: Job360Data = {
   ],
   invoices: [
     {...job360.invoices[0], kind: 'INVOICE', issue_date: '2026-12-01', vat_amount: '0', total: '5000.00', credited: '500.00', outstanding: '2500.00', line_ids: [1],
-      payments: [{id: 1, amount: '2000.00', paid_currency: 'VND', paid_amount: '51000000', paid_rate: '25500', paid_vnd: '51000000', fx_diff_vnd: '1000000', reference: 'VCB 9', paid_at: '2026-12-05T05:00:00Z'}]},
+      payments: [
+        {id: 1, amount: '2000.00', paid_currency: 'VND', paid_amount: '51000000', paid_rate: '25500', paid_vnd: '51000000', fx_diff_vnd: '1000000', reference: 'VCB 9', paid_at: '2026-12-05T05:00:00Z'},
+        {id: 4, amount: '300.00', paid_currency: 'USD', paid_amount: '300.00', paid_rate: null, paid_vnd: '7500000', fx_diff_vnd: '0', reference: null, paid_at: '2026-12-06T05:00:00Z', voided_at: '2026-12-07T05:00:00Z', void_reason: 'Typed twice'},
+      ]},
     {id: 2, invoice_number: 'CN-2026-000001', kind: 'CREDIT_NOTE', credit_of_id: 1, reason: 'Discount', amount: '500.00', vat_amount: '0', total: '500.00', currency: 'USD', status: 'ISSUED', due_date: null, paid: '0', fx_date: '2026-12-01', fx_rate: '25000.000000', amount_vnd: '12500000', payments: []},
   ],
-  financials: {...job360.financials, credited: '12500000', fx_difference: '1000000', uninvoiced_lines: 1, uninvoiced_revenue: '1250000'},
+  financials: {...job360.financials, credited: '12500000', fx_difference: '1000000', uninvoiced_lines: 1, uninvoiced_revenue: '1250000', revenue_lines: '137500000', credited_revenue: '12500000'},
 }
 
 function renderJob() {
@@ -120,5 +123,20 @@ describe('invoices from revenue lines', () => {
     await user.click(within(dialog).getByRole('button', {name: 'Record payment'}))
     const [[, init]] = posts()
     expect(JSON.parse(init.body as string)).toEqual({paid_amount: 64000000, paid_currency: 'VND', paid_rate: 25600, reference: null})
+  })
+
+  it('reverses a payment with a reason and shows reversed payments struck through', async () => {
+    const user = await openFinance()
+    expect(screen.getByText(/reversed: Typed twice/)).toBeTruthy()
+    expect(screen.getByText(/less credit notes 12,500,000/)).toBeTruthy()
+    const reverse = screen.getAllByRole('button', {name: 'Reverse'})
+    expect(reverse).toHaveLength(1) // not offered again on the reversed one
+    await user.click(reverse[0])
+    const dialog = screen.getByRole('dialog', {name: 'Reverse payment of 2,000 on INV-001'})
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Wrong invoice')
+    await user.click(within(dialog).getByRole('button', {name: 'Reverse payment'}))
+    const [[url, init]] = posts()
+    expect(url).toMatch(/\/invoices\/1\/payments\/1\/void$/)
+    expect(JSON.parse(init.body as string)).toEqual({reason: 'Wrong invoice'})
   })
 })

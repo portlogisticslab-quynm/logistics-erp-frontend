@@ -1,5 +1,15 @@
 # Changelog
 
+## V1.0.0-alpha.29 — Reverse payments, credit notes in revenue
+
+Goes with backend alpha.29 (merge after alpha.28).
+
+- Job 360 → Finance: each payment of a customer or supplier invoice has **Reverse** (users with `invoice.void`, not on
+  a closed Job). It asks for a reason; the payment stays listed, struck through, with "reversed: reason".
+- Revenue header shows "Lines … less credit notes … (before VAT)" when a credit note lowered revenue.
+- New documentation status label: "Chứng từ cần kiểm tra" (TO_CHECK).
+- 1 new test (87 in total).
+
 ## V1.0.0-alpha.28 — Two-factor sign-in
 
 Goes with backend alpha.28 (merge both together).

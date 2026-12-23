@@ -154,6 +154,8 @@ export interface Ageing {as_of: string; base_currency: string; rows: AgedRow[]; 
 export interface Payment {
   id: number; amount: Money; paid_currency: string | null; paid_amount: Money | null; paid_rate: Money | null
   paid_vnd: Money | null; fx_diff_vnd: Money | null; reference: string | null; paid_at: string
+  /** Set when the payment was reversed: it is shown struck through and no longer counts. */
+  voided_at?: string | null; void_reason?: string | null
 }
 export type InvoiceKind = 'INVOICE' | 'DEBIT_NOTE' | 'CREDIT_NOTE'
 export interface Invoice extends Fx {
@@ -184,6 +186,8 @@ export interface Job360Financials {
   expected_revenue: Money; expected_cost: Money; expected_profit: Money
   invoiced: Money; payments_received: Money; outstanding_ar: Money
   credited?: Money; fx_difference?: Money; uninvoiced_lines?: number; uninvoiced_revenue?: Money
+  /** Revenue lines before credit notes, and the credit notes taken off revenue (both before VAT). */
+  revenue_lines?: Money; credited_revenue?: Money
   supplier_invoiced?: Money; outstanding_ap?: Money; cost_lines_without_invoice?: number
   base_currency: string; revenue_by_currency: Record<string, Money>; cost_by_currency: Record<string, Money>
   missing_rates: number; invoices_missing_rates: number
