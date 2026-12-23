@@ -37,7 +37,7 @@ function authHeaders(extra: Record<string, string> = {}) {
 }
 
 // Public auth endpoints: a 401 there is an answer (e.g. wrong password), not an expired session.
-const NO_REFRESH = ['/auth/login', '/auth/access-login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password']
+const NO_REFRESH = ['/auth/login', '/auth/mfa/verify', '/auth/mfa/setup/pending', '/auth/mfa/enable', '/auth/access-login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password']
 
 let refreshing: Promise<boolean> | null = null
 

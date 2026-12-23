@@ -6,6 +6,7 @@ import {ROLES} from '../types'
 import type {LoginEvent, ManagedUser} from '../types'
 import {dateTime} from '../format'
 import {t, tk} from '../i18n'
+import {useDialog} from '../dialog'
 
 const ROLE_HELP: Record<string, string> = {
   admin: tk('Everything, including users'),
@@ -36,6 +37,8 @@ export default function UsersPage() {
     }
   }, [])
   useEffect(() => { void load() }, [load])
+
+  const dialog = useDialog()
 
   async function run(key: string, fn: () => Promise<string | void>) {
     setBusy(key)
@@ -74,7 +77,17 @@ export default function UsersPage() {
     return t('New temporary password for {email}: {password} (shown once).', {email: u.email, password: r.temporary_password})
   })
 
+  async function resetMfa(u: ManagedUser) {
+    const ok = await dialog.confirm(t('Reset two-factor'), t('Turn off two-factor sign-in for {email} and sign them out everywhere? If their role requires it, they set it up again at the next sign-in.', {email: u.email}), {submit: t('Reset two-factor'), danger: true})
+    if (!ok) return
+    await run(`mfa-${u.id}`, async () => {
+      await api(`/users/${u.id}/reset-mfa`, {method: 'POST'})
+      return t('Two-factor sign-in reset for {email}.', {email: u.email})
+    })
+  }
+
   return <>
+    {dialog.element}
     <div className="pageTitle">
       <div>
         <h2>{t('Users')}</h2>
@@ -107,10 +120,11 @@ export default function UsersPage() {
               {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
           </span>
-          <span>{u.is_active ? (u.must_change_password ? t('Temporary password') : t('Active')) : t('Locked')}</span>
+          <span>{u.is_active ? (u.must_change_password ? t('Temporary password') : t('Active')) : t('Locked')}{u.totp_enabled_at && <small className="muted"> · {t('2FA on')}</small>}</span>
           <span className="rowActions">
             {!self && <button className="warn" disabled={!!busy} onClick={() => void update(u, {is_active: !u.is_active})}>{u.is_active ? t('Lock') : t('Unlock')}</button>}
             {!self && <button className="secondary" disabled={!!busy} onClick={() => void reset(u)}>{t('Reset password')}</button>}
+            {!self && u.totp_enabled_at && <button className="secondary" disabled={!!busy} onClick={() => void resetMfa(u)}>{t('Reset two-factor')}</button>}
           </span>
         </div>
       })}

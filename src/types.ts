@@ -14,11 +14,18 @@ export interface User {
   permissions?: Permission[]; must_change_password?: boolean
   /** off | simulated | meinvoice: whether e-invoice buttons are shown (server setting). */
   einvoice_mode?: EInvoiceMode
+  /** Two-factor sign-in: on or off, whether the role must use it, recovery codes left. */
+  mfa?: {enabled: boolean; required: boolean; recovery_left: number}
 }
 export interface ManagedUser {
   id: number; email: string; full_name: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string
+  totp_enabled_at?: string | null
 }
 export interface LoginResponse {access_token: string; token_type: string; expires_in: number; user: User}
+/** Password accepted, but the sign-in continues with a two-factor code ("code") or by turning 2FA on ("setup"). */
+export interface MfaChallenge {mfa_required: 'code' | 'setup'; mfa_token: string}
+export interface MfaSetupAnswer {secret: string; otpauth_uri: string; qr: string; setup_token: string}
+export interface MfaEnableAnswer {recovery_codes: string[]; session?: LoginResponse}
 export interface LoginEvent {id: number; email: string; ip: string | null; success: boolean; reason: string; created_at: string}
 
 export interface Customer {

@@ -1,10 +1,11 @@
 import {ReactElement, useCallback, useEffect, useState} from 'react'
 import {NavLink, Navigate, Route, Routes, useLocation} from 'react-router-dom'
-import {BarChart3, BriefcaseBusiness, Coins, HandCoins, Percent, Container, Database, FileText, KeyRound, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
+import {BarChart3, BriefcaseBusiness, Coins, HandCoins, Percent, Container, Database, FileText, KeyRound, LayoutDashboard, LockKeyhole, LogOut, Settings as SettingsIcon, ShieldCheck, Users} from 'lucide-react'
 import {api, getStoredUser, getToken, signOut, storeUser} from './api'
 import {SessionContext} from './auth'
 import {LangProvider, LangSwitch, t, tk} from './i18n'
 import ChangePassword from './pages/ChangePassword'
+import TwoFactor from './pages/TwoFactor'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
 import ExchangeRates from './pages/ExchangeRates'
@@ -74,6 +75,7 @@ function Shell() {
           {canManageUsers && <NavLink to="/users"><ShieldCheck size={18}/>{t('Users')}</NavLink>}
           {canEditSettings && <NavLink to="/settings"><SettingsIcon size={18}/>{t('Settings')}</NavLink>}
           <NavLink to="/account/password"><KeyRound size={18}/>{t('Change password')}</NavLink>
+          <NavLink to="/account/two-factor"><LockKeyhole size={18}/>{t('Two-factor sign-in')}</NavLink>
         </>}
         <button className="logout" onClick={() => void signOut()}><LogOut size={18}/>{t('Logout')}</button>
       </aside>
@@ -100,6 +102,7 @@ function Shell() {
             <Route path="/master-data" element={gated(canViewMaster, <MasterData/>)}/>
             <Route path="/settings" element={gated(canEditSettings, <Settings/>)}/>
             <Route path="/account/password" element={<ChangePassword/>}/>
+            <Route path="/account/two-factor" element={<TwoFactor/>}/>
           </Routes>}
         </div>
       </main>

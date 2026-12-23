@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0-alpha.28 — Two-factor sign-in
+
+Goes with backend alpha.28 (merge both together).
+
+- Sign-in continues with a 6-digit code from an authenticator app (or a recovery code) when the user has two-factor
+  sign-in on. Users whose role requires it (admin and accounting in production) set it up during that sign-in: QR code,
+  first code, then 10 recovery codes shown once.
+- New page **Two-factor sign-in** (left menu): turn it on, or off with password and code when the role allows it; shows
+  how many recovery codes are left.
+- Users page: "2FA on" in the status column and **Reset two-factor** (after a confirmation) for admins.
+- 5 new tests (86 in total).
+
 ## V1.0.0-alpha.27 — Export to MISA
 
 Goes with backend alpha.27 (merge both together).
